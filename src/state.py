@@ -14,6 +14,7 @@ import streamlit as st
 DATA = "data"                # the working DataFrame (raw, as loaded in step 1)
 DATA_SOURCE = "data_source"  # short label: file name or "EMSCAD sample"
 TARGET = "target"            # name of the target column, set in step 2
+POSITIVE = "positive_class"  # the target value that means "scam", set in step 2
 
 
 def init() -> None:
@@ -21,11 +22,32 @@ def init() -> None:
     st.session_state.setdefault(DATA, None)
     st.session_state.setdefault(DATA_SOURCE, None)
     st.session_state.setdefault(TARGET, None)
+    st.session_state.setdefault(POSITIVE, None)
+
+
+def set_problem(target: str, positive) -> None:
+    st.session_state[TARGET] = target
+    st.session_state[POSITIVE] = positive
+
+
+def get_target() -> str | None:
+    return st.session_state.get(TARGET)
+
+
+def get_positive():
+    return st.session_state.get(POSITIVE)
+
+
+def has_problem() -> bool:
+    return get_target() is not None
 
 
 def set_data(df: pd.DataFrame, source: str) -> None:
     st.session_state[DATA] = df
     st.session_state[DATA_SOURCE] = source
+    # New data means the old target choice may not apply any more.
+    st.session_state[TARGET] = None
+    st.session_state[POSITIVE] = None
 
 
 def get_data() -> pd.DataFrame | None:
@@ -44,6 +66,7 @@ def clear_data() -> None:
     st.session_state[DATA] = None
     st.session_state[DATA_SOURCE] = None
     st.session_state[TARGET] = None
+    st.session_state[POSITIVE] = None
 
 
 def require_data() -> pd.DataFrame:
