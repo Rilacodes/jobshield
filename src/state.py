@@ -15,6 +15,7 @@ DATA = "data"                # the working DataFrame (raw, as loaded in step 1)
 DATA_SOURCE = "data_source"  # short label: file name or "EMSCAD sample"
 TARGET = "target"            # name of the target column, set in step 2
 POSITIVE = "positive_class"  # the target value that means "scam", set in step 2
+PREPARED = "prepared"        # src.features.Prepared: split + fitted features, set in step 4
 
 
 def init() -> None:
@@ -23,9 +24,12 @@ def init() -> None:
     st.session_state.setdefault(DATA_SOURCE, None)
     st.session_state.setdefault(TARGET, None)
     st.session_state.setdefault(POSITIVE, None)
+    st.session_state.setdefault(PREPARED, None)
 
 
 def set_problem(target: str, positive) -> None:
+    if (target, positive) != (st.session_state.get(TARGET), st.session_state.get(POSITIVE)):
+        st.session_state[PREPARED] = None  # features were built for a different target
     st.session_state[TARGET] = target
     st.session_state[POSITIVE] = positive
 
@@ -45,9 +49,10 @@ def has_problem() -> bool:
 def set_data(df: pd.DataFrame, source: str) -> None:
     st.session_state[DATA] = df
     st.session_state[DATA_SOURCE] = source
-    # New data means the old target choice may not apply any more.
+    # New data means the old target choice and features may not apply any more.
     st.session_state[TARGET] = None
     st.session_state[POSITIVE] = None
+    st.session_state[PREPARED] = None
 
 
 def get_data() -> pd.DataFrame | None:
@@ -67,6 +72,26 @@ def clear_data() -> None:
     st.session_state[DATA_SOURCE] = None
     st.session_state[TARGET] = None
     st.session_state[POSITIVE] = None
+    st.session_state[PREPARED] = None
+
+
+def set_prepared(prepared) -> None:
+    st.session_state[PREPARED] = prepared
+
+
+def get_prepared():
+    return st.session_state.get(PREPARED)
+
+
+def require_prepared():
+    """Use at the top of steps 5-8: needs the features from step 4."""
+    require_problem()
+    prepared = get_prepared()
+    if prepared is None:
+        st.info("Prepare the features in **Step 4: Prepare** first.")
+        st.page_link("app_pages/4_prepare.py", label="Go to Step 4: Prepare", icon=":material/tune:")
+        st.stop()
+    return prepared
 
 
 def require_problem() -> tuple[pd.DataFrame, str, object]:

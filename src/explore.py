@@ -153,7 +153,10 @@ def phrase_table(df: pd.DataFrame, target: str, positive, phrases: dict[str, str
     columns = ["phrase", "postings with phrase", "in scam postings", "in real postings", "scam rate"]
     if not cols or d.empty:
         return pd.DataFrame(columns=columns)
-    text = d[cols].fillna("").astype(str).agg(" ".join, axis=1).str.lower()
+    text = pd.Series("", index=d.index, dtype=object)
+    for c in cols:  # join one column at a time; much faster than row by row
+        text = text + " " + d[c].fillna("").astype(str)
+    text = text.str.lower()
     scam = is_scam(d, target, positive)
     rows = []
     for label, pattern in (phrases or SCAM_PHRASES).items():
