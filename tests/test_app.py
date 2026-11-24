@@ -18,7 +18,9 @@ def test_main_app_starts_without_errors():
 
 @pytest.mark.parametrize("page", PAGES, ids=lambda p: p.stem)
 def test_every_page_runs_without_data(page):
-    at = AppTest.from_file(str(page)).run(timeout=30)
+    # Open each page through app.py, the way a user reaches it from the sidebar.
+    at = AppTest.from_file(str(ROOT / "app.py"))
+    at.switch_page(f"app_pages/{page.name}").run(timeout=30)
     assert not at.exception
 
 
@@ -50,3 +52,48 @@ def test_placeholder_page_sees_shared_data():
     at.session_state["data"] = pd.DataFrame({"a": [1, 2, 3]})
     at.run(timeout=30)
     assert any("3 rows" in c.value for c in at.caption)
+
+
+def _app_with_data(df):
+    at = AppTest.from_file(str(ROOT / "app.py"))
+    at.session_state["data"] = df
+    at.session_state["data_source"] = "test.csv"
+    return at
+
+
+def test_step2_defaults_to_fraudulent_and_saves_choice():
+    df = pd.DataFrame({"job_id": range(100), "fraudulent": [0] * 95 + [1] * 5})
+    at = _app_with_data(df)
+    at.switch_page("app_pages/2_define_problem.py").run(timeout=30)
+    assert not at.exception
+    assert at.selectbox[0].value == "fraudulent"
+    assert at.session_state["target"] == "fraudulent"
+    assert at.session_state["positive_class"] == 1
+    metrics = {m.label: m.value for m in at.metric}
+    assert metrics["Scam postings"] == "5"
+    assert metrics["Its accuracy"] == "95.0%"
+    assert metrics["Scams it catches (recall)"] == "0%"
+
+
+def test_step2_explains_when_no_target_exists():
+    at = _app_with_data(pd.DataFrame({"a": [1, 2, 3]}))
+    at.switch_page("app_pages/2_define_problem.py").run(timeout=30)
+    assert not at.exception
+    assert "No column has exactly two values" in at.error[0].value
+
+
+def test_step2_without_data_points_back_to_step1():
+    at = AppTest.from_file(str(ROOT / "app.py"))
+    at.switch_page("app_pages/2_define_problem.py").run(timeout=30)
+    assert not at.exception
+    assert "Load data in" in at.info[0].value
+
+
+def test_loading_new_data_clears_old_target():
+    at = _app_with_data(pd.DataFrame({"fraudulent": [0, 1]}))
+    at.switch_page("app_pages/2_define_problem.py").run(timeout=30)
+    assert at.session_state["target"] == "fraudulent"
+    at.switch_page("app_pages/1_upload.py").run(timeout=30)
+    clear = next(b for b in at.button if b.label == "Clear data and start over")
+    clear.click().run(timeout=30)
+    assert at.session_state["target"] is None

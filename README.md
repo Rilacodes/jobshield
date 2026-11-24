@@ -9,7 +9,7 @@ BSAN 750 Final Group Project, Fall 2026.
 | # | Step | Status |
 |---|---|---|
 | 1 | Upload | Working: upload a CSV or load the EMSCAD sample; preview, missing values, column types, class balance, ID-column check |
-| 2 | Define problem | Starter page |
+| 2 | Define problem | Working: choose the target and which value means scam; class balance; shows why a do-nothing model scores high accuracy but catches no scams |
 | 3 | Explore | Starter page |
 | 4 | Prepare | Starter page |
 | 5 | Model & tune | Starter page |
