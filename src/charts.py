@@ -61,3 +61,56 @@ def rate_bars(
         .properties(height=alt.Step(ROW_HEIGHT), padding={"top": 18, "left": 4, "right": 40, "bottom": 4})
         .configure_view(strokeWidth=0)
     )
+
+
+def score_dots(data: pd.DataFrame, label: str, score: str, sd: str, title: str = "Cross-validated AUC") -> alt.LayerChart:
+    """One dot per row with a ± whisker. The axis is zoomed to the scores, so small gaps show.
+
+    Use for scores that are all close together (like AUCs of 0.97-0.99), where bars from
+    zero would hide the differences.
+    """
+    lo = float((data[score] - data[sd]).min())
+    hi = float((data[score] + data[sd]).max())
+    pad = max((hi - lo) * 0.25, 0.002)
+    domain = [max(lo - pad, 0), min(hi + pad, 1)]
+    d = data.assign(_lo=data[score] - data[sd], _hi=data[score] + data[sd])
+    order = d.sort_values(score, ascending=False)[label].tolist()  # best score on top
+    y = alt.Y(f"{label}:N", sort=order, title=None,
+              axis=alt.Axis(labelColor=TEXT_PRIMARY, labelLimit=260, labelOverlap=False, domain=False, ticks=False))
+    x_axis = alt.Axis(format=".3f", grid=True, gridColor=GRID, domain=False, tickColor=GRID,
+                      labelColor=TEXT_SECONDARY, titleColor=TEXT_SECONDARY, titleFontWeight="normal")
+    tooltip = [alt.Tooltip(f"{label}:N", title="Model"), alt.Tooltip(f"{score}:Q", title=title, format=".4f"),
+               alt.Tooltip(f"{sd}:Q", title="± SD across folds", format=".4f")]
+    whisk = alt.Chart(d).mark_rule(color=SERIES_1, strokeWidth=2).encode(
+        x=alt.X("_lo:Q", scale=alt.Scale(domain=domain, zero=False), title=title, axis=x_axis),
+        x2="_hi:Q", y=y, tooltip=tooltip)
+    dots = alt.Chart(d).mark_point(filled=True, size=110, color=SERIES_1, opacity=1,
+                                   stroke="white", strokeWidth=2).encode(
+        x=alt.X(f"{score}:Q"), y=alt.Y(f"{label}:N", sort=order), tooltip=tooltip)
+    text = alt.Chart(d).mark_text(align="left", dx=10, dy=-10, color=TEXT_PRIMARY, fontSize=12).encode(
+        x=alt.X(f"{score}:Q"), y=alt.Y(f"{label}:N", sort=order), text=alt.Text(f"{score}:Q", format=".3f"))
+    return (alt.layer(whisk, dots, text)
+            .properties(height=alt.Step(40), padding={"top": 8, "left": 4, "right": 40, "bottom": 4})
+            .configure_view(strokeWidth=0))
+
+
+def tuning_curve(data: pd.DataFrame, param: str, score: str, sd: str, log_x: bool = False,
+                 param_title: str | None = None) -> alt.LayerChart:
+    """Mean CV score across a knob's values, with a ± band (one series, 2px line, 8px markers)."""
+    d = data.assign(_lo=data[score] - data[sd], _hi=data[score] + data[sd])
+    scale = alt.Scale(type="log") if log_x else alt.Scale()
+    x = alt.X(f"{param}:Q", scale=scale, title=param_title or param,
+              axis=alt.Axis(grid=False, domainColor=GRID, tickColor=GRID, labelColor=TEXT_SECONDARY,
+                            titleColor=TEXT_SECONDARY, titleFontWeight="normal"))
+    y_axis = alt.Axis(format=".3f", grid=True, gridColor=GRID, domain=False, ticks=False,
+                      labelColor=TEXT_SECONDARY, titleColor=TEXT_SECONDARY, titleFontWeight="normal")
+    tooltip = [alt.Tooltip(f"{param}:Q", title=param_title or param),
+               alt.Tooltip(f"{score}:Q", title="CV AUC", format=".4f"),
+               alt.Tooltip(f"{sd}:Q", title="± SD", format=".4f")]
+    band = alt.Chart(d).mark_area(color=SERIES_1, opacity=0.12).encode(
+        x=x, y=alt.Y("_lo:Q", scale=alt.Scale(zero=False), title="CV AUC", axis=y_axis), y2="_hi:Q")
+    line = alt.Chart(d).mark_line(color=SERIES_1, strokeWidth=2).encode(x=x, y=alt.Y(f"{score}:Q"))
+    pts = alt.Chart(d).mark_point(filled=True, size=80, color=SERIES_1, opacity=1, stroke="white",
+                                  strokeWidth=2).encode(x=x, y=alt.Y(f"{score}:Q"), tooltip=tooltip)
+    return (alt.layer(band, line, pts).properties(height=220)
+            .configure_view(strokeWidth=0))

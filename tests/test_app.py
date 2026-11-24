@@ -48,7 +48,7 @@ def test_upload_page_previews_loaded_data():
 
 
 def test_placeholder_page_sees_shared_data():
-    at = AppTest.from_file(str(ROOT / "app_pages" / "5_model.py"))
+    at = AppTest.from_file(str(ROOT / "app_pages" / "7_interpret.py"))
     at.session_state["data"] = pd.DataFrame({"a": [1, 2, 3]})
     at.run(timeout=30)
     assert any("3 rows" in c.value for c in at.caption)
@@ -147,3 +147,46 @@ def test_changing_target_clears_prepared_features():
     assert at.session_state["prepared"] == "stale"  # same target: kept
     at.radio[0].set_value(0).run(timeout=30)        # now "0" means scam
     assert at.session_state["prepared"] is None
+
+
+def _app_with_prepared():
+    from src import features as F
+    from tests.test_features import synthetic
+
+    df = synthetic()
+    at = _app_with_data(df)
+    at.session_state["target"] = "fraudulent"
+    at.session_state["positive_class"] = 1
+    at.session_state["prepared"] = F.prepare(df, "fraudulent", 1, F.PrepOptions(tfidf_min_df=2))
+    return at
+
+
+def test_step5_needs_prepared_features():
+    from tests.test_features import synthetic
+
+    at = _app_with_data(synthetic())
+    at.session_state["target"] = "fraudulent"
+    at.session_state["positive_class"] = 1
+    at.switch_page("app_pages/5_model.py").run(timeout=30)
+    assert not at.exception
+    assert "Prepare the features" in at.info[0].value
+
+
+def test_step5_trains_the_chosen_model():
+    at = _app_with_prepared()
+    at.switch_page("app_pages/5_model.py").run(timeout=30)
+    assert not at.exception
+    at.multiselect[0].set_value(["LASSO logistic regression"])
+    at.button[0].click().run(timeout=180)
+    assert not at.exception
+    trained = at.session_state["trained"]
+    assert list(trained) == ["LASSO logistic regression"]
+    assert any("highest cross-validated AUC" in m.value for m in at.markdown)
+
+
+def test_new_features_clear_trained_models():
+    at = _app_with_prepared()
+    at.session_state["trained"] = {"old": object()}
+    at.switch_page("app_pages/4_prepare.py").run(timeout=30)
+    at.button[0].click().run(timeout=120)   # prepare again
+    assert at.session_state["trained"] == {}

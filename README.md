@@ -12,7 +12,7 @@ BSAN 750 Final Group Project, Fall 2026.
 | 2 | Define problem | Working: choose the target and which value means scam; class balance; shows why a do-nothing model scores high accuracy but catches no scams |
 | 3 | Explore | Working: red flags, scam rate by category, scam phrases in posting text, description length (each with a chart and a table view) |
 | 4 | Prepare | Working: stratified train/test split first, then one scikit-learn pipeline (red flags + NLP signals, category dummies, TF-IDF words) fit on training postings only; no-leakage checklist |
-| 5 | Model & tune | Starter page |
+| 5 | Model & tune | Working: LASSO logistic regression, random forest, gradient boosting (XGBoost) and a neural network, each tuned by stratified k-fold CV (AUC) on training postings only; comparison chart, tuning curve, features LASSO keeps |
 | 6 | Evaluate | Starter page |
 | 7 | Interpret | Starter page |
 | 8 | Check a posting | Starter page |
@@ -44,6 +44,7 @@ src/data.py       loading and summarizing data (no Streamlit, so it is testable)
 src/ui.py         shared page pieces
 src/charts.py     shared chart style (use it so all charts match)
 src/features.py   the feature pipeline; step 8 reuses it to score a pasted posting
+src/models.py     model specs, plain-language knob explanations, CV tuning
 tests/            automated checks
 data/             local data files (not on GitHub)
 ```
