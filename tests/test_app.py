@@ -97,3 +97,22 @@ def test_loading_new_data_clears_old_target():
     clear = next(b for b in at.button if b.label == "Clear data and start over")
     clear.click().run(timeout=30)
     assert at.session_state["target"] is None
+
+
+def test_step3_needs_a_target_first():
+    at = _app_with_data(pd.DataFrame({"fraudulent": [0, 1]}))
+    at.switch_page("app_pages/3_explore.py").run(timeout=30)
+    assert not at.exception
+    assert "Choose what to predict" in at.info[0].value
+
+
+def test_step3_runs_on_emscad_like_data():
+    from tests.test_explore import postings
+
+    at = _app_with_data(postings())
+    at.session_state["target"] = "fraudulent"
+    at.session_state["positive_class"] = 1
+    at.switch_page("app_pages/3_explore.py").run(timeout=60)
+    assert not at.exception
+    headers = [h.value for h in at.header]
+    assert headers == ["Red flags", "Scam rate by category", "The words in the posting"]

@@ -10,7 +10,7 @@ BSAN 750 Final Group Project, Fall 2026.
 |---|---|---|
 | 1 | Upload | Working: upload a CSV or load the EMSCAD sample; preview, missing values, column types, class balance, ID-column check |
 | 2 | Define problem | Working: choose the target and which value means scam; class balance; shows why a do-nothing model scores high accuracy but catches no scams |
-| 3 | Explore | Starter page |
+| 3 | Explore | Working: red flags, scam rate by category, scam phrases in posting text, description length (each with a chart and a table view) |
 | 4 | Prepare | Starter page |
 | 5 | Model & tune | Starter page |
 | 6 | Evaluate | Starter page |
@@ -42,6 +42,7 @@ app_pages/        one file per step (1_upload.py ... 8_check_posting.py)
 src/state.py      how steps share data: always read and write through these helpers
 src/data.py       loading and summarizing data (no Streamlit, so it is testable)
 src/ui.py         shared page pieces
+src/charts.py     shared chart style (use it so all charts match)
 tests/            automated checks
 data/             local data files (not on GitHub)
 ```
