@@ -1,0 +1,21 @@
+# Secrets: never commit API keys
+.env
+.streamlit/secrets.toml
+
+# Data files stay local (see data/README.md)
+data/*
+!data/README.md
+!data/.gitkeep
+
+# Python
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.venv/
+venv/
+
+# Editors and OS
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db

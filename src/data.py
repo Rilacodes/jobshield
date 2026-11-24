@@ -1,0 +1,142 @@
+"""Loading and summarizing job-posting data.
+
+Kept free of Streamlit so it can be unit-tested and reused by every step.
+"""
+
+from __future__ import annotations
+
+import csv
+import io
+from dataclasses import dataclass
+from pathlib import Path
+
+import pandas as pd
+
+DATA_DIR = Path(__file__).resolve().parent.parent / "data"
+SAMPLE_FILENAME = "fake_job_postings.csv"
+SAMPLE_PATH = DATA_DIR / SAMPLE_FILENAME
+TARGET_COLUMN = "fraudulent"
+
+
+def _decode(raw: bytes) -> str:
+    """Decode bytes as UTF-8 (with or without BOM), falling back to Latin-1."""
+    for encoding in ("utf-8-sig", "latin-1"):
+        try:
+            return raw.decode(encoding)
+        except UnicodeDecodeError:
+            continue
+    raise ValueError("Could not decode the file as text.")
+
+
+def _sniff_separator(text: str) -> str:
+    """Guess the column separator from the first lines of the file."""
+    sample = "\n".join(text.splitlines()[:20])
+    try:
+        return csv.Sniffer().sniff(sample, delimiters=",;\t|").delimiter
+    except csv.Error:
+        return ","
+
+
+def read_csv_bytes(raw: bytes) -> pd.DataFrame:
+    """Read an uploaded CSV, handling common separators and European decimals.
+
+    Files separated by ';' usually come from European Excel exports that also
+    write decimals as '3,50', so the decimal mark follows the separator.
+    """
+    if not raw or not raw.strip():
+        raise ValueError("The file is empty.")
+    text = _decode(raw)
+    sep = _sniff_separator(text)
+    decimal = "," if sep == ";" else "."
+    df = pd.read_csv(io.StringIO(text), sep=sep, decimal=decimal)
+    if df.shape[1] == 0:
+        raise ValueError("No columns were found in the file.")
+    return df
+
+
+def sample_available(path: Path = SAMPLE_PATH) -> bool:
+    return path.is_file()
+
+
+def load_sample(path: Path = SAMPLE_PATH) -> pd.DataFrame:
+    """Load the EMSCAD sample dataset from data/."""
+    if not sample_available(path):
+        raise FileNotFoundError(
+            f"{path.name} was not found in data/. See data/README.md for how to get it."
+        )
+    return read_csv_bytes(path.read_bytes())
+
+
+@dataclass
+class DataSummary:
+    n_rows: int
+    n_cols: int
+    missing_cells: int
+    missing_share: float
+    missing_by_column: pd.DataFrame
+    column_types: pd.DataFrame
+    likely_id_columns: list[str]
+    class_balance: pd.DataFrame | None
+
+
+def likely_id_columns(df: pd.DataFrame) -> list[str]:
+    """Columns that look like row identifiers: unique for every row and ID-like.
+
+    ID columns carry no predictive information and should be dropped before
+    modeling.
+    """
+    if len(df) < 2:
+        return []
+    found = []
+    for col in df.columns:
+        name = str(col).lower()
+        looks_like_id = name == "id" or name.endswith("_id") or name.endswith(" id")
+        if looks_like_id and df[col].nunique(dropna=False) == len(df):
+            found.append(col)
+    return found
+
+
+def summarize(df: pd.DataFrame, target: str = TARGET_COLUMN) -> DataSummary:
+    n_rows, n_cols = df.shape
+    missing = df.isna().sum()
+    missing_cells = int(missing.sum())
+    total_cells = n_rows * n_cols
+    missing_by_column = (
+        pd.DataFrame(
+            {
+                "column": missing.index,
+                "missing": missing.values,
+                "missing %": (missing.values / n_rows * 100).round(1) if n_rows else 0.0,
+            }
+        )
+        .query("missing > 0")
+        .sort_values("missing", ascending=False)
+        .reset_index(drop=True)
+    )
+    column_types = pd.DataFrame(
+        {
+            "column": df.columns,
+            "type": [str(t) for t in df.dtypes],
+            "unique values": [df[c].nunique(dropna=True) for c in df.columns],
+        }
+    )
+    class_balance = None
+    if target in df.columns:
+        counts = df[target].value_counts(dropna=False)
+        class_balance = pd.DataFrame(
+            {
+                target: counts.index,
+                "count": counts.values,
+                "share %": (counts.values / n_rows * 100).round(1),
+            }
+        )
+    return DataSummary(
+        n_rows=n_rows,
+        n_cols=n_cols,
+        missing_cells=missing_cells,
+        missing_share=(missing_cells / total_cells) if total_cells else 0.0,
+        missing_by_column=missing_by_column,
+        column_types=column_types,
+        likely_id_columns=likely_id_columns(df),
+        class_balance=class_balance,
+    )

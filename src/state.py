@@ -1,0 +1,56 @@
+"""How the steps share data.
+
+Every step reads and writes through these helpers instead of touching
+st.session_state directly, so the keys live in one place. Add new keys here
+(for example, the fitted model in step 5) rather than inventing them in a page.
+"""
+
+from __future__ import annotations
+
+import pandas as pd
+import streamlit as st
+
+# Keys in st.session_state
+DATA = "data"                # the working DataFrame (raw, as loaded in step 1)
+DATA_SOURCE = "data_source"  # short label: file name or "EMSCAD sample"
+TARGET = "target"            # name of the target column, set in step 2
+
+
+def init() -> None:
+    """Create every shared key once per session."""
+    st.session_state.setdefault(DATA, None)
+    st.session_state.setdefault(DATA_SOURCE, None)
+    st.session_state.setdefault(TARGET, None)
+
+
+def set_data(df: pd.DataFrame, source: str) -> None:
+    st.session_state[DATA] = df
+    st.session_state[DATA_SOURCE] = source
+
+
+def get_data() -> pd.DataFrame | None:
+    return st.session_state.get(DATA)
+
+
+def get_source() -> str | None:
+    return st.session_state.get(DATA_SOURCE)
+
+
+def has_data() -> bool:
+    return get_data() is not None
+
+
+def clear_data() -> None:
+    st.session_state[DATA] = None
+    st.session_state[DATA_SOURCE] = None
+    st.session_state[TARGET] = None
+
+
+def require_data() -> pd.DataFrame:
+    """Use at the top of steps 2-8: stops the page with a hint if step 1 is not done."""
+    df = get_data()
+    if df is None:
+        st.info("Load data in **Step 1: Upload** first.")
+        st.page_link("app_pages/1_upload.py", label="Go to Step 1: Upload", icon=":material/upload:")
+        st.stop()
+    return df

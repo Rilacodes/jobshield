@@ -1,0 +1,62 @@
+# JobShield
+
+An ML toolbox that helps career advisors spot job-posting scams. JobShield scores postings for scam risk, explains why in plain language, and walks a non-expert through the full modeling workflow behind the score.
+
+BSAN 750 Final Group Project, Fall 2026.
+
+## The 8 steps
+
+| # | Step | Status |
+|---|---|---|
+| 1 | Upload | Working: upload a CSV or load the EMSCAD sample; preview, missing values, column types, class balance, ID-column check |
+| 2 | Define problem | Starter page |
+| 3 | Explore | Starter page |
+| 4 | Prepare | Starter page |
+| 5 | Model & tune | Starter page |
+| 6 | Evaluate | Starter page |
+| 7 | Interpret | Starter page |
+| 8 | Check a posting | Starter page |
+
+## Run it on your computer
+
+Needs Python 3.10 or newer.
+
+```bash
+pip install -r requirements.txt
+streamlit run app.py
+```
+
+The app opens in your browser. To use the EMSCAD sample, put `fake_job_postings.csv` in `data/` (see `data/README.md`).
+
+To run the tests:
+
+```bash
+pytest
+```
+
+## Project layout
+
+```
+app.py            starts the app and lists the 8 steps in the sidebar
+app_pages/        one file per step (1_upload.py ... 8_check_posting.py)
+src/state.py      how steps share data: always read and write through these helpers
+src/data.py       loading and summarizing data (no Streamlit, so it is testable)
+src/ui.py         shared page pieces
+tests/            automated checks
+data/             local data files (not on GitHub)
+```
+
+## Working as a team
+
+1. Clone the repo, then make your own branch: `yourname/step-5-models`.
+2. Edit only the files for your step (plus `src/` helpers you add). One file per step keeps merges clean.
+3. Share data between steps through `src/state.py`. Add new keys there, not in a page.
+4. Run `pytest` and click through the app before you push.
+5. Push your branch and open a pull request. The leader reviews and merges into `main`.
+6. After a merge, everyone runs `git pull origin main`.
+
+**Never commit secrets.** The OpenAI key goes in `.streamlit/secrets.toml` (copy `.streamlit/secrets.toml.example`). That file is in `.gitignore`.
+
+## Data
+
+EMSCAD: Vidros, Kolias, Kambourakis & Akoglu (2017), *Future Internet* 9(1), 6. Details in `data/README.md`.
