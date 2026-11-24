@@ -69,6 +69,20 @@ def clear_data() -> None:
     st.session_state[POSITIVE] = None
 
 
+def require_problem() -> tuple[pd.DataFrame, str, object]:
+    """Use at the top of steps 3-8: needs data (step 1) and a target (step 2).
+
+    Returns (data, target column, value that means scam).
+    """
+    df = require_data()
+    target = get_target()
+    if target is None or target not in df.columns:
+        st.info("Choose what to predict in **Step 2: Define problem** first.")
+        st.page_link("app_pages/2_define_problem.py", label="Go to Step 2: Define problem", icon=":material/flag:")
+        st.stop()
+    return df, target, get_positive()
+
+
 def require_data() -> pd.DataFrame:
     """Use at the top of steps 2-8: stops the page with a hint if step 1 is not done."""
     df = get_data()
