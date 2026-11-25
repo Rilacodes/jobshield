@@ -15,7 +15,7 @@ import pandas as pd
 import sklearn
 from sklearn.ensemble import RandomForestClassifier
 from sklearn.linear_model import LogisticRegression
-from sklearn.model_selection import GridSearchCV, StratifiedKFold
+from sklearn.model_selection import GridSearchCV, StratifiedGroupKFold, StratifiedKFold
 from sklearn.neural_network import MLPClassifier
 
 SEED = 42
@@ -140,16 +140,37 @@ def _format_params(params: dict) -> str:
     return ", ".join(f"{k} = {v}" for k, v in params.items())
 
 
-def tune(name: str, X, y, mode: str = "Quick", n_folds: int = 3) -> Trained:
-    """Grid search with stratified k-fold CV (AUC) on the training set, then refit on all of it."""
+def usable_groups(y, groups, n_folds: int):
+    """The groups if a grouped, stratified k-fold is possible; otherwise None (ordinary k-fold)."""
+    if groups is None:
+        return None
+    y, groups = np.asarray(y), np.asarray(groups)
+    ok = all(len(np.unique(groups[y == c])) >= n_folds for c in np.unique(y))
+    return groups if ok else None
+
+
+def cv_splitter(n_folds: int, groups=None):
+    """Stratified k-fold; grouped (copies of a posting stay in one fold) when groups are given."""
+    if groups is not None:
+        return StratifiedGroupKFold(n_splits=n_folds, shuffle=True, random_state=SEED)
+    return StratifiedKFold(n_splits=n_folds, shuffle=True, random_state=SEED)
+
+
+def tune(name: str, X, y, mode: str = "Quick", n_folds: int = 3, groups=None) -> Trained:
+    """Grid search with stratified k-fold CV (AUC) on the training set, then refit on all of it.
+
+    Pass `groups` (duplicate-group ids from step 4) so copies of a posting never
+    sit on both sides of a fold.
+    """
     spec = SPECS[name]
     spw = float((y == 0).sum() / max((y == 1).sum(), 1))
     grid = spec.grids[mode]
-    cv = StratifiedKFold(n_splits=n_folds, shuffle=True, random_state=SEED)
+    groups = usable_groups(y, groups, n_folds)
+    cv = cv_splitter(n_folds, groups)
     search = GridSearchCV(spec.make(spw), grid, scoring="roc_auc", cv=cv, refit=True,
                           n_jobs=spec.search_jobs, error_score="raise")
     start = time.perf_counter()
-    search.fit(X, y)
+    search.fit(X, y, groups=groups)
     seconds = time.perf_counter() - start
     res = pd.DataFrame(search.cv_results_)
     rows = pd.DataFrame({

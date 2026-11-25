@@ -14,7 +14,7 @@ BSAN 750 Final Group Project, Fall 2026.
 | 4 | Prepare | Working: stratified train/test split first, then one scikit-learn pipeline (red flags + NLP signals, category dummies, TF-IDF words) fit on training postings only; no-leakage checklist |
 | 5 | Model & tune | Working: LASSO logistic regression, random forest, gradient boosting (XGBoost) and a neural network, each tuned by stratified k-fold CV (AUC) on training postings only; comparison chart, tuning curve, features LASSO keeps |
 | 6 | Evaluate | Working: one-time test-set check (AUC, PR AUC, log loss, ROC curves, CV-vs-test overfitting check); cutoff chosen by cost from out-of-fold training predictions; recall, precision, F1, confusion matrix and cost on the test set; optional stress-test upload |
-| 7 | Interpret | Starter page |
+| 7 | Interpret | Working: permutation importance for any model (AUC drop when each piece of information is scrambled), LASSO red flags with direction ranked by standardized effect, and bootstrap stability (cluster bootstrap) |
 | 8 | Check a posting | Starter page |
 
 ## Run it on your computer
@@ -46,6 +46,7 @@ src/charts.py     shared chart style (use it so all charts match)
 src/features.py   the feature pipeline; step 8 reuses it to score a pasted posting
 src/models.py     model specs, plain-language knob explanations, CV tuning
 src/evaluate.py   test metrics, cost curves, cutoff choice
+src/interpret.py  permutation importance, LASSO effects, bootstrap
 tests/            automated checks
 data/             local data files (not on GitHub)
 ```

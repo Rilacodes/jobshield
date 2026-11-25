@@ -55,3 +55,17 @@ def test_every_knob_in_a_grid_is_explained():
     for spec in M.SPECS.values():
         for grid in spec.grids.values():
             assert set(grid) <= set(spec.knobs), spec.name
+
+
+def test_grouped_cv_keeps_copies_in_one_fold():
+    groups = np.repeat(np.arange(60), 5)          # 60 groups of 5 copies
+    y = (np.arange(300) < 75).astype(int)         # first 15 groups are "scams"
+    cv = M.cv_splitter(3, groups)
+    for train, test in cv.split(np.zeros((300, 1)), y, groups):
+        assert set(groups[train]).isdisjoint(groups[test])
+
+
+def test_tune_accepts_groups(prepared):
+    t = M.tune("LASSO logistic regression", prepared.X_train, prepared.y_train,
+               groups=prepared.train_groups)
+    assert 0.5 < t.cv_auc <= 1.0

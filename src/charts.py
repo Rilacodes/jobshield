@@ -167,3 +167,22 @@ def cost_by_cutoff(curve: pd.DataFrame, chosen: float, money: str = "$") -> alt.
     label = alt.Chart(pick.assign(text=[f"chosen cutoff {chosen:.2f}"])).mark_text(
         align="left", dx=8, dy=-12, color=TEXT_PRIMARY, fontSize=12).encode(x="cutoff:Q", y="cost:Q", text="text:N")
     return (alt.layer(line, hover, rule, dot, label).properties(height=260).configure_view(strokeWidth=0))
+
+
+def value_bars(data: pd.DataFrame, label: str, value: str, axis_title: str, fmt: str = ".3f",
+               tooltip_extra: list | None = None) -> alt.LayerChart:
+    """Horizontal bars of a non-negative value per row, largest on top, value printed at the bar end."""
+    order = data.sort_values(value, ascending=False)[label].tolist()
+    x = alt.X(f"{value}:Q", title=axis_title, scale=alt.Scale(zero=True),
+              axis=alt.Axis(format=fmt, grid=True, gridColor=GRID, domain=False, tickColor=GRID,
+                            labelColor=TEXT_SECONDARY, titleColor=TEXT_SECONDARY, titleFontWeight="normal"))
+    y = alt.Y(f"{label}:N", sort=order, title=None,
+              axis=alt.Axis(labelColor=TEXT_PRIMARY, labelLimit=260, labelOverlap=False, domain=False, ticks=False))
+    tooltip = [alt.Tooltip(f"{label}:N"), alt.Tooltip(f"{value}:Q", format=fmt)] + (tooltip_extra or [])
+    bars = alt.Chart(data).mark_bar(color=SERIES_1, size=BAR_SIZE, cornerRadiusTopRight=4,
+                                    cornerRadiusBottomRight=4).encode(x=x, y=y, tooltip=tooltip)
+    text = alt.Chart(data).mark_text(align="left", dx=6, color=TEXT_PRIMARY, fontSize=12).encode(
+        x=alt.X(f"{value}:Q"), y=alt.Y(f"{label}:N", sort=order), text=alt.Text(f"{value}:Q", format=fmt))
+    return (alt.layer(bars, text)
+            .properties(height=alt.Step(ROW_HEIGHT), padding={"top": 8, "left": 4, "right": 48, "bottom": 4})
+            .configure_view(strokeWidth=0))

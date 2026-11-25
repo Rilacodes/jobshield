@@ -13,7 +13,7 @@ import numpy as np
 import pandas as pd
 from sklearn.base import clone
 from sklearn.metrics import average_precision_score, log_loss, roc_auc_score, roc_curve
-from sklearn.model_selection import StratifiedKFold, cross_val_predict
+from sklearn.model_selection import cross_val_predict
 
 SEED = 42
 CUTOFFS = np.round(np.arange(0.01, 1.0, 0.01), 2)
@@ -91,13 +91,16 @@ def best_cutoff(y: np.ndarray, p: np.ndarray, cost_missed: float, cost_false_ala
     return float(curve.loc[curve["cost"] == low, "cutoff"].max())
 
 
-def out_of_fold_probability(model, X, y, n_folds: int = 3) -> np.ndarray:
-    """Each training posting's scam probability from a model that never saw it.
+def out_of_fold_probability(model, X, y, n_folds: int = 3, groups=None) -> np.ndarray:
+    """Each training posting's scam probability from a model that never saw it (or a copy of it).
 
     Uses the tuned model's settings (cloned, so the fitted model isn't changed).
     """
-    cv = StratifiedKFold(n_splits=n_folds, shuffle=True, random_state=SEED)
-    return cross_val_predict(clone(model), X, y, cv=cv, method="predict_proba")[:, 1]
+    from src.models import cv_splitter, usable_groups
+
+    groups = usable_groups(y, groups, n_folds)
+    cv = cv_splitter(n_folds, groups)
+    return cross_val_predict(clone(model), X, y, cv=cv, groups=groups, method="predict_proba")[:, 1]
 
 
 def roc_points(y: np.ndarray, p: np.ndarray, max_points: int = 200) -> pd.DataFrame:

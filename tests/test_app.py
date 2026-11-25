@@ -48,7 +48,7 @@ def test_upload_page_previews_loaded_data():
 
 
 def test_placeholder_page_sees_shared_data():
-    at = AppTest.from_file(str(ROOT / "app_pages" / "7_interpret.py"))
+    at = AppTest.from_file(str(ROOT / "app_pages" / "8_check_posting.py"))
     at.session_state["data"] = pd.DataFrame({"a": [1, 2, 3]})
     at.run(timeout=30)
     assert any("3 rows" in c.value for c in at.caption)
@@ -132,7 +132,7 @@ def test_step4_prepares_features():
     prepared = at.session_state["prepared"]
     assert prepared is not None
     metrics = {m.label: m.value for m in at.metric}
-    assert metrics["Test postings"] == "40"
+    assert int(metrics["Test postings"]) == len(prepared.y_test)
 
 
 def test_changing_target_clears_prepared_features():
@@ -230,3 +230,17 @@ def test_retraining_clears_the_choice():
     at.multiselect[0].set_value(["LASSO logistic regression"])
     at.button[0].click().run(timeout=180)
     assert at.session_state["chosen"] is None
+
+
+def test_step7_explains_the_model():
+    at = _app_with_trained()
+    at.switch_page("app_pages/7_interpret.py").run(timeout=180)
+    assert not at.exception
+    headers = [h.value for h in at.header]
+    assert headers[:3] == ["1. What the model relies on", "2. Red flags with a direction (LASSO)",
+                           "3. How stable are these red flags?"]
+    run = next(b for b in at.button if b.label == "Run the bootstrap")
+    at.select_slider[0].set_value(10)
+    run.click().run(timeout=300)
+    assert not at.exception
+    assert any("kept in at least 90%" in m.value for m in at.markdown)
