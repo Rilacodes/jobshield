@@ -10,12 +10,32 @@ from __future__ import annotations
 import altair as alt
 import pandas as pd
 
-SERIES_1 = "#2a78d6"      # categorical slot 1 (blue)
-TEXT_PRIMARY = "#0b0b0b"
-TEXT_SECONDARY = "#52514e"
-GRID = "#e4e3df"
+# Light and dark steps of the same validated palette. Dark mode is its own set of
+# colors, chosen for a dark background, not an automatic flip.
+LIGHT = {"series": "#2a78d6", "text": "#0b0b0b", "muted": "#52514e", "grid": "#e4e3df",
+         "surface": "#ffffff", "categorical": ["#2a78d6", "#eb6834", "#1baf7a", "#eda100"]}
+DARK = {"series": "#3987e5", "text": "#f0efec", "muted": "#c3c2b7", "grid": "#3a3a37",
+        "surface": "#0e1117", "categorical": ["#3987e5", "#d95926", "#199e70", "#c98500"]}
+
+# Kept for code that imports them; charts below pick light or dark per viewer.
+SERIES_1, TEXT_PRIMARY, TEXT_SECONDARY, GRID = LIGHT["series"], LIGHT["text"], LIGHT["muted"], LIGHT["grid"]
 BAR_SIZE = 18
 ROW_HEIGHT = 30
+
+
+def theme_colors(mode: str | None = None) -> dict:
+    """The color set for the viewer's Streamlit theme ("light" or "dark").
+
+    Reads st.context.theme when available (Streamlit 1.46+); falls back to light.
+    """
+    if mode is None:
+        try:
+            import streamlit as st
+
+            mode = getattr(getattr(st.context, "theme", None), "type", None)
+        except Exception:
+            mode = None
+    return DARK if mode == "dark" else LIGHT
 
 
 def rate_bars(
@@ -27,6 +47,8 @@ def rate_bars(
     overall_label: str = "All postings",
 ) -> alt.LayerChart:
     """Horizontal bars of a rate (0-1) per row, sorted, with a dashed line at the overall rate."""
+    c = theme_colors()
+    SERIES_1, TEXT_PRIMARY, TEXT_SECONDARY, GRID = c["series"], c["text"], c["muted"], c["grid"]
     tooltip = [alt.Tooltip(f"{label}:N", title=label.capitalize()),
                alt.Tooltip(f"{rate}:Q", title="Scam rate", format=".1%")]
     if count:
@@ -69,6 +91,8 @@ def score_dots(data: pd.DataFrame, label: str, score: str, sd: str, title: str =
     Use for scores that are all close together (like AUCs of 0.97-0.99), where bars from
     zero would hide the differences.
     """
+    c = theme_colors()
+    SERIES_1, TEXT_PRIMARY, TEXT_SECONDARY, GRID = c["series"], c["text"], c["muted"], c["grid"]
     lo = float((data[score] - data[sd]).min())
     hi = float((data[score] + data[sd]).max())
     pad = max((hi - lo) * 0.25, 0.002)
@@ -85,7 +109,7 @@ def score_dots(data: pd.DataFrame, label: str, score: str, sd: str, title: str =
         x=alt.X("_lo:Q", scale=alt.Scale(domain=domain, zero=False), title=title, axis=x_axis),
         x2="_hi:Q", y=y, tooltip=tooltip)
     dots = alt.Chart(d).mark_point(filled=True, size=110, color=SERIES_1, opacity=1,
-                                   stroke="white", strokeWidth=2).encode(
+                                   stroke=c["surface"], strokeWidth=2).encode(
         x=alt.X(f"{score}:Q"), y=alt.Y(f"{label}:N", sort=order), tooltip=tooltip)
     text = alt.Chart(d).mark_text(align="left", dx=10, dy=-10, color=TEXT_PRIMARY, fontSize=12).encode(
         x=alt.X(f"{score}:Q"), y=alt.Y(f"{label}:N", sort=order), text=alt.Text(f"{score}:Q", format=".3f"))
@@ -97,6 +121,8 @@ def score_dots(data: pd.DataFrame, label: str, score: str, sd: str, title: str =
 def tuning_curve(data: pd.DataFrame, param: str, score: str, sd: str, log_x: bool = False,
                  param_title: str | None = None) -> alt.LayerChart:
     """Mean CV score across a knob's values, with a ± band (one series, 2px line, 8px markers)."""
+    c = theme_colors()
+    SERIES_1, TEXT_PRIMARY, TEXT_SECONDARY, GRID = c["series"], c["text"], c["muted"], c["grid"]
     d = data.assign(_lo=data[score] - data[sd], _hi=data[score] + data[sd])
     scale = alt.Scale(type="log") if log_x else alt.Scale()
     x = alt.X(f"{param}:Q", scale=scale, title=param_title or param,
@@ -110,7 +136,7 @@ def tuning_curve(data: pd.DataFrame, param: str, score: str, sd: str, log_x: boo
     band = alt.Chart(d).mark_area(color=SERIES_1, opacity=0.12).encode(
         x=x, y=alt.Y("_lo:Q", scale=alt.Scale(zero=False), title="CV AUC", axis=y_axis), y2="_hi:Q")
     line = alt.Chart(d).mark_line(color=SERIES_1, strokeWidth=2).encode(x=x, y=alt.Y(f"{score}:Q"))
-    pts = alt.Chart(d).mark_point(filled=True, size=80, color=SERIES_1, opacity=1, stroke="white",
+    pts = alt.Chart(d).mark_point(filled=True, size=80, color=SERIES_1, opacity=1, stroke=c["surface"],
                                   strokeWidth=2).encode(x=x, y=alt.Y(f"{score}:Q"), tooltip=tooltip)
     return (alt.layer(band, line, pts).properties(height=220)
             .configure_view(strokeWidth=0))
@@ -123,7 +149,9 @@ CATEGORICAL = ["#2a78d6", "#eb6834", "#1baf7a", "#eda100"]
 
 def roc_lines(data: pd.DataFrame, series: str, order: list[str]) -> alt.LayerChart:
     """ROC curves, one line per model in a fixed color order, with the guessing diagonal."""
-    colors = alt.Scale(domain=order, range=CATEGORICAL[: len(order)])
+    c = theme_colors()
+    SERIES_1, TEXT_PRIMARY, TEXT_SECONDARY, GRID = c["series"], c["text"], c["muted"], c["grid"]
+    colors = alt.Scale(domain=order, range=c["categorical"][: len(order)])
     axis = dict(grid=True, gridColor=GRID, domain=False, ticks=False, labelColor=TEXT_SECONDARY,
                 titleColor=TEXT_SECONDARY, titleFontWeight="normal", format="%")
     x = alt.X("false alarm rate:Q", title="Real postings flagged (false alarm rate)",
@@ -147,6 +175,8 @@ def roc_lines(data: pd.DataFrame, series: str, order: list[str]) -> alt.LayerCha
 
 def cost_by_cutoff(curve: pd.DataFrame, chosen: float, money: str = "$") -> alt.LayerChart:
     """Total cost at each cutoff (one series) with a dashed line at the chosen cutoff."""
+    c = theme_colors()
+    SERIES_1, TEXT_PRIMARY, TEXT_SECONDARY, GRID = c["series"], c["text"], c["muted"], c["grid"]
     axis = dict(grid=True, gridColor=GRID, domain=False, ticks=False, labelColor=TEXT_SECONDARY,
                 titleColor=TEXT_SECONDARY, titleFontWeight="normal")
     x = alt.X("cutoff:Q", title="Cutoff: flag a posting when its scam probability is at least this",
@@ -162,7 +192,7 @@ def cost_by_cutoff(curve: pd.DataFrame, chosen: float, money: str = "$") -> alt.
     hover = alt.Chart(curve).mark_point(size=60, opacity=0).encode(x="cutoff:Q", y="cost:Q", tooltip=tooltip)
     pick = curve.iloc[[(curve["cutoff"] - chosen).abs().idxmin()]]
     rule = alt.Chart(pick).mark_rule(color=TEXT_SECONDARY, strokeDash=[4, 4], strokeWidth=1.5).encode(x="cutoff:Q")
-    dot = alt.Chart(pick).mark_point(filled=True, size=110, color=SERIES_1, opacity=1, stroke="white",
+    dot = alt.Chart(pick).mark_point(filled=True, size=110, color=SERIES_1, opacity=1, stroke=c["surface"],
                                      strokeWidth=2).encode(x="cutoff:Q", y="cost:Q", tooltip=tooltip)
     label = alt.Chart(pick.assign(text=[f"chosen cutoff {chosen:.2f}"])).mark_text(
         align="left", dx=8, dy=-12, color=TEXT_PRIMARY, fontSize=12).encode(x="cutoff:Q", y="cost:Q", text="text:N")
@@ -172,6 +202,8 @@ def cost_by_cutoff(curve: pd.DataFrame, chosen: float, money: str = "$") -> alt.
 def value_bars(data: pd.DataFrame, label: str, value: str, axis_title: str, fmt: str = ".3f",
                tooltip_extra: list | None = None) -> alt.LayerChart:
     """Horizontal bars of a non-negative value per row, largest on top, value printed at the bar end."""
+    c = theme_colors()
+    SERIES_1, TEXT_PRIMARY, TEXT_SECONDARY, GRID = c["series"], c["text"], c["muted"], c["grid"]
     order = data.sort_values(value, ascending=False)[label].tolist()
     x = alt.X(f"{value}:Q", title=axis_title, scale=alt.Scale(zero=True),
               axis=alt.Axis(format=fmt, grid=True, gridColor=GRID, domain=False, tickColor=GRID,
