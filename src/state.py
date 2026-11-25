@@ -16,6 +16,7 @@ DATA_SOURCE = "data_source"  # short label: file name or "EMSCAD sample"
 TARGET = "target"            # name of the target column, set in step 2
 POSITIVE = "positive_class"  # the target value that means "scam", set in step 2
 PREPARED = "prepared"        # src.features.Prepared: split + fitted features, set in step 4
+TRAINED = "trained"          # {model name: src.models.Trained}, set in step 5
 
 
 def init() -> None:
@@ -25,11 +26,13 @@ def init() -> None:
     st.session_state.setdefault(TARGET, None)
     st.session_state.setdefault(POSITIVE, None)
     st.session_state.setdefault(PREPARED, None)
+    st.session_state.setdefault(TRAINED, {})
 
 
 def set_problem(target: str, positive) -> None:
     if (target, positive) != (st.session_state.get(TARGET), st.session_state.get(POSITIVE)):
         st.session_state[PREPARED] = None  # features were built for a different target
+        st.session_state[TRAINED] = {}
     st.session_state[TARGET] = target
     st.session_state[POSITIVE] = positive
 
@@ -53,6 +56,7 @@ def set_data(df: pd.DataFrame, source: str) -> None:
     st.session_state[TARGET] = None
     st.session_state[POSITIVE] = None
     st.session_state[PREPARED] = None
+    st.session_state[TRAINED] = {}
 
 
 def get_data() -> pd.DataFrame | None:
@@ -73,10 +77,31 @@ def clear_data() -> None:
     st.session_state[TARGET] = None
     st.session_state[POSITIVE] = None
     st.session_state[PREPARED] = None
+    st.session_state[TRAINED] = {}
 
 
 def set_prepared(prepared) -> None:
     st.session_state[PREPARED] = prepared
+    st.session_state[TRAINED] = {}  # models trained on old features no longer apply
+
+
+def set_trained(trained: dict) -> None:
+    st.session_state[TRAINED] = trained
+
+
+def get_trained() -> dict:
+    return st.session_state.get(TRAINED) or {}
+
+
+def require_trained() -> dict:
+    """Use at the top of steps 6-8: needs at least one model from step 5."""
+    require_prepared()
+    trained = get_trained()
+    if not trained:
+        st.info("Train at least one model in **Step 5: Model & tune** first.")
+        st.page_link("app_pages/5_model.py", label="Go to Step 5: Model & tune", icon=":material/model_training:")
+        st.stop()
+    return trained
 
 
 def get_prepared():

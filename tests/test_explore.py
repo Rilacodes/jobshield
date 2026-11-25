@@ -96,3 +96,10 @@ def test_rate_bars_builds_a_chart():
     t = explore.red_flag_table(postings(), "fraudulent", 1, min_count=1)
     spec = charts.rate_bars(t, "red flag", "scam rate with flag", 0.2, count="postings with flag").to_dict()
     assert len(spec["layer"]) == 4
+
+
+def test_score_dots_puts_best_model_on_top():
+    df = pd.DataFrame({"model": ["A", "B", "C"], "auc": [0.98, 0.99, 0.97], "sd": [0.01, 0.001, 0.002]})
+    spec = charts.score_dots(df, "model", "auc", "sd").to_dict()
+    sorts = [layer["encoding"]["y"]["sort"] for layer in spec["layer"]]
+    assert all(s == ["B", "A", "C"] for s in sorts)
