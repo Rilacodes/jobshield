@@ -69,3 +69,17 @@ def test_summary_without_target():
     s = data.summarize(pd.DataFrame({"a": [1, 2]}))
     assert s.class_balance is None
     assert s.missing_by_column.empty
+
+
+def test_load_sample_reads_gzip(tmp_path):
+    import gzip
+    path = tmp_path / "sample.csv.gz"
+    path.write_bytes(gzip.compress(b"job_id,fraudulent\n1,0\n2,1\n3,0\n"))
+    df = data.load_sample(path)
+    assert df.shape == (3, 2) and df["fraudulent"].sum() == 1
+
+
+def test_committed_sample_is_available():
+    # The compressed EMSCAD copy ships with the repo, so the deployed app always has the sample.
+    assert data.SAMPLE_PATH_GZ.is_file()
+    assert data.sample_available()
