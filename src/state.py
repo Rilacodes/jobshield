@@ -17,6 +17,8 @@ TARGET = "target"            # name of the target column, set in step 2
 POSITIVE = "positive_class"  # the target value that means "scam", set in step 2
 PREPARED = "prepared"        # src.features.Prepared: split + fitted features, set in step 4
 TRAINED = "trained"          # {model name: src.models.Trained}, set in step 5
+OOF = "out_of_fold"          # {model name: out-of-fold training probabilities}, cached by step 6
+CHOSEN = "chosen"            # {"model": name, "cutoff": float, "cost_missed": ..., "cost_false_alarm": ...}, step 6
 
 
 def init() -> None:
@@ -27,12 +29,14 @@ def init() -> None:
     st.session_state.setdefault(POSITIVE, None)
     st.session_state.setdefault(PREPARED, None)
     st.session_state.setdefault(TRAINED, {})
+    st.session_state.setdefault(OOF, {})
+    st.session_state.setdefault(CHOSEN, None)
 
 
 def set_problem(target: str, positive) -> None:
     if (target, positive) != (st.session_state.get(TARGET), st.session_state.get(POSITIVE)):
         st.session_state[PREPARED] = None  # features were built for a different target
-        st.session_state[TRAINED] = {}
+        _reset_trained()
     st.session_state[TARGET] = target
     st.session_state[POSITIVE] = positive
 
@@ -56,7 +60,7 @@ def set_data(df: pd.DataFrame, source: str) -> None:
     st.session_state[TARGET] = None
     st.session_state[POSITIVE] = None
     st.session_state[PREPARED] = None
-    st.session_state[TRAINED] = {}
+    _reset_trained()
 
 
 def get_data() -> pd.DataFrame | None:
@@ -77,16 +81,42 @@ def clear_data() -> None:
     st.session_state[TARGET] = None
     st.session_state[POSITIVE] = None
     st.session_state[PREPARED] = None
-    st.session_state[TRAINED] = {}
+    _reset_trained()
 
 
 def set_prepared(prepared) -> None:
     st.session_state[PREPARED] = prepared
-    st.session_state[TRAINED] = {}  # models trained on old features no longer apply
+    _reset_trained()  # models trained on old features no longer apply
+
+
+def _reset_trained() -> None:
+    st.session_state[TRAINED] = {}
+    st.session_state[OOF] = {}
+    st.session_state[CHOSEN] = None
 
 
 def set_trained(trained: dict) -> None:
     st.session_state[TRAINED] = trained
+    st.session_state[OOF] = {}      # models changed, so cached predictions and the choice are stale
+    st.session_state[CHOSEN] = None
+
+
+def get_oof(name: str):
+    return (st.session_state.get(OOF) or {}).get(name)
+
+
+def set_oof(name: str, probabilities) -> None:
+    st.session_state.setdefault(OOF, {})
+    st.session_state[OOF] = {**st.session_state[OOF], name: probabilities}
+
+
+def set_chosen(model: str, cutoff: float, cost_missed: float, cost_false_alarm: float) -> None:
+    st.session_state[CHOSEN] = {"model": model, "cutoff": float(cutoff),
+                                "cost_missed": float(cost_missed), "cost_false_alarm": float(cost_false_alarm)}
+
+
+def get_chosen():
+    return st.session_state.get(CHOSEN)
 
 
 def get_trained() -> dict:
