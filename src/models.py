@@ -47,10 +47,12 @@ def _xgboost(scale_pos_weight: float):
 
 
 def xgboost_available() -> bool:
+    """True if xgboost imports. On a Mac without OpenMP (libomp), the import
+    raises XGBoostError rather than ImportError, so any failure counts as missing."""
     try:
         import xgboost  # noqa: F401
         return True
-    except ImportError:
+    except Exception:
         return False
 
 

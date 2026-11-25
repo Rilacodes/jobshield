@@ -69,3 +69,19 @@ def test_tune_accepts_groups(prepared):
     t = M.tune("LASSO logistic regression", prepared.X_train, prepared.y_train,
                groups=prepared.train_groups)
     assert 0.5 < t.cv_auc <= 1.0
+
+
+def test_xgboost_available_treats_load_errors_as_missing(monkeypatch):
+    """A broken xgboost install (e.g. missing libomp on a Mac) must not crash the app."""
+    import builtins
+
+    real_import = builtins.__import__
+
+    def fake_import(name, *args, **kwargs):
+        if name == "xgboost":
+            raise OSError("Library not loaded: @rpath/libomp.dylib")
+        return real_import(name, *args, **kwargs)
+
+    monkeypatch.setattr(builtins, "__import__", fake_import)
+    assert M.xgboost_available() is False
+    assert "Gradient boosting (XGBoost)" not in M.available_models()
