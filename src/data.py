@@ -6,6 +6,7 @@ Kept free of Streamlit so it can be unit-tested and reused by every step.
 from __future__ import annotations
 
 import csv
+import gzip
 import io
 from dataclasses import dataclass
 from pathlib import Path
@@ -15,6 +16,8 @@ import pandas as pd
 DATA_DIR = Path(__file__).resolve().parent.parent / "data"
 SAMPLE_FILENAME = "fake_job_postings.csv"
 SAMPLE_PATH = DATA_DIR / SAMPLE_FILENAME
+# Compressed copy committed to the repo, so the deployed app has the sample too.
+SAMPLE_PATH_GZ = DATA_DIR / (SAMPLE_FILENAME + ".gz")
 TARGET_COLUMN = "fraudulent"
 
 
@@ -54,17 +57,26 @@ def read_csv_bytes(raw: bytes) -> pd.DataFrame:
     return df
 
 
-def sample_available(path: Path = SAMPLE_PATH) -> bool:
-    return path.is_file()
+def _sample_file(path: Path | None = None) -> Path | None:
+    """The sample to use: an explicit path, else the plain CSV, else the committed .csv.gz."""
+    candidates = [path] if path is not None else [SAMPLE_PATH, SAMPLE_PATH_GZ]
+    return next((p for p in candidates if p.is_file()), None)
 
 
-def load_sample(path: Path = SAMPLE_PATH) -> pd.DataFrame:
-    """Load the EMSCAD sample dataset from data/."""
-    if not sample_available(path):
-        raise FileNotFoundError(
-            f"{path.name} was not found in data/. See data/README.md for how to get it."
-        )
-    return read_csv_bytes(path.read_bytes())
+def sample_available(path: Path | None = None) -> bool:
+    return _sample_file(path) is not None
+
+
+def load_sample(path: Path | None = None) -> pd.DataFrame:
+    """Load the EMSCAD sample dataset from data/ (plain or gzip-compressed CSV)."""
+    found = _sample_file(path)
+    if found is None:
+        name = path.name if path is not None else SAMPLE_FILENAME
+        raise FileNotFoundError(f"{name} was not found in data/. See data/README.md for how to get it.")
+    raw = found.read_bytes()
+    if found.suffix == ".gz":
+        raw = gzip.decompress(raw)
+    return read_csv_bytes(raw)
 
 
 @dataclass

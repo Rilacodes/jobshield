@@ -6,6 +6,7 @@
 data/*
 !data/README.md
 !data/.gitkeep
+!data/fake_job_postings.csv.gz
 
 # Python
 __pycache__/
