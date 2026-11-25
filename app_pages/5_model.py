@@ -21,7 +21,10 @@ st.caption(
 
 available = models.available_models()
 if len(available) < len(models.SPECS):
-    st.caption("XGBoost isn't installed, so gradient boosting is hidden. Run `pip install -r requirements.txt`.")
+    st.caption(
+        "XGBoost couldn't be loaded, so gradient boosting is hidden; the other models work. "
+        "Fix: `pip install -r requirements.txt`, and on a Mac also `brew install libomp`."
+    )
 
 with st.form("train"):
     chosen = st.multiselect("Models to train", available, default=available)
