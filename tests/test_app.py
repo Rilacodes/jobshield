@@ -47,10 +47,18 @@ def test_upload_page_previews_loaded_data():
     assert any("accuracy will be misleading" in c.value for c in at.caption)
 
 
-def test_placeholder_page_sees_shared_data():
-    at = AppTest.from_file(str(ROOT / "app_pages" / "8_check_posting.py"))
-    at.session_state["data"] = pd.DataFrame({"a": [1, 2, 3]})
-    at.run(timeout=30)
+def test_placeholder_helper_still_works():
+    """No step is a placeholder any more, but teammates can still use ui.placeholder for new pages."""
+    script = (
+        "import pandas as pd\n"
+        "import streamlit as st\n"
+        "from src import ui\n"
+        "st.session_state['data'] = pd.DataFrame({'a': [1, 2, 3]})\n"
+        "ui.placeholder(step=9, title='New step', owner='Anyone', goal='Try it', todo=['one'])\n"
+    )
+    at = AppTest.from_string(script).run(timeout=30)
+    assert not at.exception
+    assert at.title[0].value == "Step 9: New step"
     assert any("3 rows" in c.value for c in at.caption)
 
 
@@ -244,3 +252,43 @@ def test_step7_explains_the_model():
     run.click().run(timeout=300)
     assert not at.exception
     assert any("kept in at least 90%" in m.value for m in at.markdown)
+
+
+def _app_with_chosen():
+    at = _app_with_trained()
+    at.session_state["chosen"] = {"model": "LASSO logistic regression", "cutoff": 0.5,
+                                  "cost_missed": 2000, "cost_false_alarm": 100}
+    return at
+
+
+def test_step8_needs_a_chosen_model():
+    at = _app_with_trained()
+    at.switch_page("app_pages/8_check_posting.py").run(timeout=60)
+    assert not at.exception
+    assert "Choose a model and a cutoff" in at.info[0].value
+
+
+def test_step8_checks_the_suspicious_sample(monkeypatch):
+    monkeypatch.delenv("OPENAI_API_KEY", raising=False)
+    at = _app_with_chosen()
+    at.switch_page("app_pages/8_check_posting.py").run(timeout=60)
+    assert not at.exception
+    next(b for b in at.button if b.label == "Try a suspicious sample").click().run(timeout=60)
+    next(b for b in at.button if b.label == "Check this posting").click().run(timeout=120)
+    assert not at.exception
+    labels = {m.label for m in at.metric}
+    assert {"Trust score", "Scam probability"} <= labels
+    assert [s.value for s in at.subheader][:3] == ["Why", "Warning signs from FTC and BBB guidance", "Explanation"]
+    assert any("risk indicators, not a verdict" in m.value for m in at.markdown)
+
+
+def test_step8_checks_a_message_without_a_model_score(monkeypatch):
+    monkeypatch.delenv("OPENAI_API_KEY", raising=False)
+    at = _app_with_chosen()
+    at.switch_page("app_pages/8_check_posting.py").run(timeout=60)
+    at.radio[0].set_value("Recruiter message").run(timeout=60)
+    next(b for b in at.button if b.label == "Try a sample message").click().run(timeout=60)
+    next(b for b in at.button if b.label == "Check this message").click().run(timeout=60)
+    assert not at.exception
+    assert any("Messages get no model score" in i.value for i in at.info)
+    assert not any(m.label == "Trust score" for m in at.metric)

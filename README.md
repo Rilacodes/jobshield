@@ -15,7 +15,7 @@ BSAN 750 Final Group Project, Fall 2026.
 | 5 | Model & tune | Working: LASSO logistic regression, random forest, gradient boosting (XGBoost) and a neural network, each tuned by stratified k-fold CV (AUC) on training postings only; comparison chart, tuning curve, features LASSO keeps |
 | 6 | Evaluate | Working: one-time test-set check (AUC, PR AUC, log loss, ROC curves, CV-vs-test overfitting check); cutoff chosen by cost from out-of-fold training predictions; recall, precision, F1, confusion matrix and cost on the test set; optional stress-test upload |
 | 7 | Interpret | Working: permutation importance for any model (AUC drop when each piece of information is scrambled), LASSO red flags with direction ranked by standardized effect, and bootstrap stability (cluster bootstrap) |
-| 8 | Check a posting | Starter page |
+| 8 | Check a posting | Working: paste a posting (or try a sample) for a 0-100 trust score, Low/Medium/High risk tier at the step 6 cutoff, the reasons that moved this posting's score, FTC/BBB warning signs, the most similar known scam, and a plain-language explanation (AI when the OpenAI key is set). Recruiter-message mode checks warning signs without a model score |
 
 ## Run it on your computer
 
@@ -47,6 +47,8 @@ src/features.py   the feature pipeline; step 8 reuses it to score a pasted posti
 src/models.py     model specs, plain-language knob explanations, CV tuning
 src/evaluate.py   test metrics, cost curves, cutoff choice
 src/interpret.py  permutation importance, LASSO effects, bootstrap
+src/check.py      scoring one posting, its reasons, warning-sign rules, similar known scams
+src/assistant.py  the AI explanation (OpenAI) with a plain fallback when no key is set
 tests/            automated checks
 data/             local data files (not on GitHub)
 ```
@@ -61,6 +63,14 @@ data/             local data files (not on GitHub)
 6. After a merge, everyone runs `git pull origin main`.
 
 **Never commit secrets.** The OpenAI key goes in `.streamlit/secrets.toml` (copy `.streamlit/secrets.toml.example`). That file is in `.gitignore`.
+
+## Turning on the AI assistant (step 8)
+
+1. Copy `.streamlit/secrets.toml.example` to `.streamlit/secrets.toml`.
+2. Paste the class OpenAI key as `OPENAI_API_KEY`. If the instructor names a model, set `OPENAI_MODEL` too.
+3. Restart the app. Step 8 says "AI assistant: on".
+
+Without a key, step 8 still works and shows a plain explanation built from the same facts. When deploying to Streamlit Community Cloud, paste the same lines into the app's **Secrets** setting instead.
 
 ## Data
 
