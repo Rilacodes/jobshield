@@ -116,3 +116,34 @@ def test_step3_runs_on_emscad_like_data():
     assert not at.exception
     headers = [h.value for h in at.header]
     assert headers == ["Red flags", "Scam rate by category", "The words in the posting"]
+
+
+def test_step4_prepares_features():
+    from tests.test_features import synthetic
+
+    at = _app_with_data(synthetic())
+    at.session_state["target"] = "fraudulent"
+    at.session_state["positive_class"] = 1
+    at.switch_page("app_pages/4_prepare.py").run(timeout=60)
+    assert not at.exception
+    assert at.session_state["prepared"] is None
+    at.button[0].click().run(timeout=120)  # the form's "Prepare data" button
+    assert not at.exception
+    prepared = at.session_state["prepared"]
+    assert prepared is not None
+    metrics = {m.label: m.value for m in at.metric}
+    assert metrics["Test postings"] == "40"
+
+
+def test_changing_target_clears_prepared_features():
+    from src import state  # noqa: F401  (imported for clarity: set_problem does the clearing)
+    from tests.test_features import synthetic
+
+    at = _app_with_data(synthetic())
+    at.session_state["target"] = "fraudulent"
+    at.session_state["positive_class"] = 1
+    at.session_state["prepared"] = "stale"
+    at.switch_page("app_pages/2_define_problem.py").run(timeout=30)
+    assert at.session_state["prepared"] == "stale"  # same target: kept
+    at.radio[0].set_value(0).run(timeout=30)        # now "0" means scam
+    assert at.session_state["prepared"] is None
