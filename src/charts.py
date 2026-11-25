@@ -114,3 +114,56 @@ def tuning_curve(data: pd.DataFrame, param: str, score: str, sd: str, log_x: boo
                                   strokeWidth=2).encode(x=x, y=alt.Y(f"{score}:Q"), tooltip=tooltip)
     return (alt.layer(band, line, pts).properties(height=220)
             .configure_view(strokeWidth=0))
+
+
+# Categorical slots 1-4 (validated together: CVD and normal-vision separation pass).
+# Slots 3-4 are light on white, so charts using them also carry a legend and a table view.
+CATEGORICAL = ["#2a78d6", "#eb6834", "#1baf7a", "#eda100"]
+
+
+def roc_lines(data: pd.DataFrame, series: str, order: list[str]) -> alt.LayerChart:
+    """ROC curves, one line per model in a fixed color order, with the guessing diagonal."""
+    colors = alt.Scale(domain=order, range=CATEGORICAL[: len(order)])
+    axis = dict(grid=True, gridColor=GRID, domain=False, ticks=False, labelColor=TEXT_SECONDARY,
+                titleColor=TEXT_SECONDARY, titleFontWeight="normal", format="%")
+    x = alt.X("false alarm rate:Q", title="Real postings flagged (false alarm rate)",
+              scale=alt.Scale(domain=[0, 1]), axis=alt.Axis(**axis))
+    y = alt.Y("scams caught (recall):Q", title="Scams caught (recall)", scale=alt.Scale(domain=[0, 1]),
+              axis=alt.Axis(**axis))
+    diag = alt.Chart(pd.DataFrame({"a": [0, 1]})).mark_line(
+        color=TEXT_SECONDARY, strokeDash=[4, 4], strokeWidth=1).encode(x="a:Q", y="a:Q")
+    lines = alt.Chart(data).mark_line(strokeWidth=2).encode(
+        x=x, y=y,
+        color=alt.Color(f"{series}:N", scale=colors, sort=order,
+                        legend=alt.Legend(title=None, orient="bottom-right", labelColor=TEXT_PRIMARY,
+                                          labelLimit=260, symbolStrokeWidth=3)),
+        order="false alarm rate:Q",
+        tooltip=[alt.Tooltip(f"{series}:N", title="Model"),
+                 alt.Tooltip("false alarm rate:Q", format=".1%", title="False alarms"),
+                 alt.Tooltip("scams caught (recall):Q", format=".1%", title="Scams caught")],
+    )
+    return (alt.layer(diag, lines).properties(height=360).configure_view(strokeWidth=0))
+
+
+def cost_by_cutoff(curve: pd.DataFrame, chosen: float, money: str = "$") -> alt.LayerChart:
+    """Total cost at each cutoff (one series) with a dashed line at the chosen cutoff."""
+    axis = dict(grid=True, gridColor=GRID, domain=False, ticks=False, labelColor=TEXT_SECONDARY,
+                titleColor=TEXT_SECONDARY, titleFontWeight="normal")
+    x = alt.X("cutoff:Q", title="Cutoff: flag a posting when its scam probability is at least this",
+              scale=alt.Scale(domain=[0, 1]),
+              axis=alt.Axis(format=".1f", values=[i / 10 for i in range(11)], **axis))
+    tooltip = [alt.Tooltip("cutoff:Q", format=".2f", title="Cutoff"),
+               alt.Tooltip("cost:Q", format=",.0f", title=f"Total cost ({money})"),
+               alt.Tooltip("recall:Q", format=".1%", title="Scams caught"),
+               alt.Tooltip("precision:Q", format=".1%", title="Flags that are scams"),
+               alt.Tooltip("flagged:Q", format=",", title="Postings flagged")]
+    line = alt.Chart(curve).mark_line(color=SERIES_1, strokeWidth=2).encode(
+        x=x, y=alt.Y("cost:Q", title=f"Total cost ({money})", axis=alt.Axis(format="~s", **axis)))
+    hover = alt.Chart(curve).mark_point(size=60, opacity=0).encode(x="cutoff:Q", y="cost:Q", tooltip=tooltip)
+    pick = curve.iloc[[(curve["cutoff"] - chosen).abs().idxmin()]]
+    rule = alt.Chart(pick).mark_rule(color=TEXT_SECONDARY, strokeDash=[4, 4], strokeWidth=1.5).encode(x="cutoff:Q")
+    dot = alt.Chart(pick).mark_point(filled=True, size=110, color=SERIES_1, opacity=1, stroke="white",
+                                     strokeWidth=2).encode(x="cutoff:Q", y="cost:Q", tooltip=tooltip)
+    label = alt.Chart(pick.assign(text=[f"chosen cutoff {chosen:.2f}"])).mark_text(
+        align="left", dx=8, dy=-12, color=TEXT_PRIMARY, fontSize=12).encode(x="cutoff:Q", y="cost:Q", text="text:N")
+    return (alt.layer(line, hover, rule, dot, label).properties(height=260).configure_view(strokeWidth=0))

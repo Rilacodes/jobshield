@@ -190,3 +190,43 @@ def test_new_features_clear_trained_models():
     at.switch_page("app_pages/4_prepare.py").run(timeout=30)
     at.button[0].click().run(timeout=120)   # prepare again
     assert at.session_state["trained"] == {}
+
+
+def _app_with_trained():
+    from src import models as M
+
+    at = _app_with_prepared()
+    p = at.session_state["prepared"]
+    at.session_state["trained"] = {"LASSO logistic regression": M.tune("LASSO logistic regression", p.X_train, p.y_train)}
+    return at
+
+
+def test_step6_needs_trained_models():
+    at = _app_with_prepared()
+    at.switch_page("app_pages/6_evaluate.py").run(timeout=30)
+    assert not at.exception
+    assert "Train at least one model" in at.info[0].value
+
+
+def test_step6_evaluates_and_saves_the_choice():
+    at = _app_with_trained()
+    at.switch_page("app_pages/6_evaluate.py").run(timeout=120)
+    assert not at.exception
+    assert [h.value for h in at.header][:3] == [
+        "1. How well each model ranks scams", "2. Choose a model and a cutoff", "3. Results on the test postings"]
+    chosen = at.session_state["chosen"]
+    assert chosen["model"] == "LASSO logistic regression"
+    assert 0 < chosen["cutoff"] < 1
+    assert chosen["cost_missed"] == 2000 and chosen["cost_false_alarm"] == 100
+    metrics = {m.label for m in at.metric}
+    assert {"Scams caught (recall)", "Flags that are scams (precision)", "Cost with this model"} <= metrics
+
+
+def test_retraining_clears_the_choice():
+    at = _app_with_trained()
+    at.switch_page("app_pages/6_evaluate.py").run(timeout=120)
+    assert at.session_state["chosen"] is not None
+    at.switch_page("app_pages/5_model.py").run(timeout=30)
+    at.multiselect[0].set_value(["LASSO logistic regression"])
+    at.button[0].click().run(timeout=180)
+    assert at.session_state["chosen"] is None
