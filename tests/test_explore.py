@@ -103,3 +103,16 @@ def test_score_dots_puts_best_model_on_top():
     spec = charts.score_dots(df, "model", "auc", "sd").to_dict()
     sorts = [layer["encoding"]["y"]["sort"] for layer in spec["layer"]]
     assert all(s == ["B", "A", "C"] for s in sorts)
+
+
+def test_theme_colors_pick_light_or_dark():
+    assert charts.theme_colors("dark") is charts.DARK
+    assert charts.theme_colors("light") is charts.LIGHT
+    assert charts.theme_colors("something else") is charts.LIGHT
+
+
+def test_charts_use_dark_text_colors_in_dark_mode(monkeypatch):
+    monkeypatch.setattr(charts, "theme_colors", lambda mode=None: charts.DARK)
+    df = pd.DataFrame({"flag": ["a", "b"], "rate": [0.2, 0.1], "n": [30, 40]})
+    spec = str(charts.rate_bars(df, "flag", "rate", 0.15, count="n").to_dict())
+    assert charts.DARK["text"] in spec and charts.LIGHT["text"] not in spec
