@@ -18,7 +18,7 @@ from sklearn.base import BaseEstimator, TransformerMixin
 from sklearn.compose import ColumnTransformer
 from sklearn.feature_extraction.text import TfidfVectorizer
 from sklearn.impute import SimpleImputer
-from sklearn.model_selection import train_test_split
+from sklearn.model_selection import StratifiedGroupKFold, train_test_split
 from sklearn.pipeline import Pipeline
 from sklearn.preprocessing import FunctionTransformer, OneHotEncoder, StandardScaler
 
@@ -50,6 +50,26 @@ def _text(df: pd.DataFrame, cols: list[str]) -> pd.Series:
     for c in present:
         out = out + " " + df[c].fillna("").astype(str)
     return out.str.strip()
+
+
+def duplicate_groups(df: pd.DataFrame) -> np.ndarray:
+    """A group id per posting: postings with the same description share an id.
+
+    Copies of a posting (scam templates were often posted many times) must stay
+    on the same side of every split, or the test set and CV folds would contain
+    postings the model has effectively already seen. Postings without a
+    description are grouped by all their text instead.
+    """
+    desc = df["description"] if "description" in df.columns else pd.Series("", index=df.index)
+    key = desc.fillna("").astype(str).str.lower().str.replace(r"\s+", " ", regex=True).str.strip()
+    full = _text(df, TEXT_COLUMNS).str.lower().str.replace(r"\s+", " ", regex=True).str.strip()
+    key = key.where(key != "", "all:" + full)
+    return pd.factorize(key)[0]
+
+
+def can_group(y: np.ndarray, groups: np.ndarray, n_splits: int) -> bool:
+    """A grouped, stratified split needs at least `n_splits` distinct postings in each class."""
+    return all(len(np.unique(groups[y == c])) >= n_splits for c in np.unique(y))
 
 
 def combine_text(df: pd.DataFrame) -> np.ndarray:
@@ -122,6 +142,7 @@ class PrepOptions:
     tfidf_bigrams: bool = False   # two-word phrases: ~3x slower; scam phrases are already signals
     min_category_count: int = 20
     drop_columns: list[str] = field(default_factory=list)
+    group_duplicates: bool = True  # keep copies of a posting on one side of every split
 
 
 def build_preprocessor(columns: list[str], options: PrepOptions) -> ColumnTransformer:
@@ -172,6 +193,9 @@ class Prepared:
     test_index: pd.Index
     n_unlabeled_dropped: int
     input_columns: list[str]     # raw columns the pipeline expects
+    train_groups: np.ndarray | None = None   # duplicate-group id per training row (for CV), or None
+    n_in_duplicate_groups: int = 0           # postings that share their text with another posting
+    grouping_note: str = ""                  # set when copies couldn't be kept together
 
     def transform_new(self, postings: pd.DataFrame) -> sparse.csr_matrix:
         """Features for new postings (for example, one pasted in step 8).
@@ -221,9 +245,28 @@ def prepare(df: pd.DataFrame, target: str, positive, options: PrepOptions) -> Pr
     min_class = int(min(y.sum(), len(y) - y.sum()))
     if min_class < 2:
         raise ValueError("Each class needs at least 2 postings to split into training and test sets.")
-    X_train, X_test, y_train, y_test = train_test_split(
-        X, y, test_size=options.test_size, random_state=options.seed, stratify=y,
-    )
+    groups = duplicate_groups(data)
+    sizes = np.bincount(groups)
+    n_dup = int((sizes[groups] > 1).sum())
+    n_splits = max(2, int(round(1 / options.test_size)))
+    grouping_note = ""
+    use_groups = options.group_duplicates and can_group(y, groups, n_splits)
+    if options.group_duplicates and not use_groups:
+        grouping_note = ("Too few distinct postings to keep copies together, so an ordinary stratified "
+                         "split was used. Copies of a posting may appear in both training and test.")
+    if use_groups:
+        # Stratified *group* split: about test_size of postings (and of scams) go to the test set,
+        # and every copy of a posting lands on the same side.
+        splitter = StratifiedGroupKFold(n_splits=n_splits, shuffle=True, random_state=options.seed)
+        train_pos, test_pos = next(splitter.split(X, y, groups))
+        X_train, X_test = X.iloc[train_pos], X.iloc[test_pos]
+        y_train, y_test = y[train_pos], y[test_pos]
+        train_groups = groups[train_pos]
+    else:
+        X_train, X_test, y_train, y_test = train_test_split(
+            X, y, test_size=options.test_size, random_state=options.seed, stratify=y,
+        )
+        train_groups = None
 
     pre = build_preprocessor(list(X.columns), options)
     Xtr = sparse.csr_matrix(pre.fit_transform(X_train))   # learns vocabulary, scaling, categories
@@ -241,6 +284,9 @@ def prepare(df: pd.DataFrame, target: str, positive, options: PrepOptions) -> Pr
         train_index=X_train.index, test_index=X_test.index,
         n_unlabeled_dropped=n_before - len(data),
         input_columns=list(X.columns),
+        train_groups=train_groups,
+        n_in_duplicate_groups=n_dup,
+        grouping_note=grouping_note,
     )
 
 

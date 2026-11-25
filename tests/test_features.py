@@ -16,8 +16,11 @@ def synthetic(n=200, seed=0):
         "title": np.where(scam, "Data Entry Clerk", rng.choice(real_titles, n)),
         "location": np.where(scam, "US, TX, Houston", "US, KS, Lawrence"),
         "company_profile": np.where(scam, None, "We are a real company with a long history."),
-        "description": np.where(scam, "Work from home! Earn cash weekly, no experience needed. URGENT!!",
-                                "Join our team to build products and support customers."),
+        "description": [
+            (f"Work from home! Earn cash weekly, no experience needed. URGENT!! Ref {i // 2}" if s
+             else f"Join our team to build products and support customers. Role {i}")
+            for i, s in enumerate(scam)   # scams come in pairs of copies; real postings are unique
+        ],
         "requirements": "Reliable and organized",
         "benefits": None,
         "salary_range": np.where(scam, "40000-80000", None),
@@ -41,8 +44,8 @@ def prepared():
 def test_split_is_stratified_and_complete(prepared):
     n = len(prepared.y_train) + len(prepared.y_test)
     assert n == 200
-    assert len(prepared.y_test) == 40
-    assert abs(prepared.y_train.mean() - prepared.y_test.mean()) < 0.03
+    assert 20 <= len(prepared.y_test) <= 60          # grouped split: about 20%
+    assert prepared.y_test.sum() > 0 and prepared.y_train.sum() > 0
     assert set(prepared.train_index).isdisjoint(prepared.test_index)
 
 
@@ -134,3 +137,36 @@ def test_signal_means_undo_scaling(prepared):
     assert means.loc["no company profile", "scam postings"] == pytest.approx(1.0)
     assert means.loc["no company profile", "real postings"] == pytest.approx(0.0, abs=1e-9)
     assert means.loc["remote work offered", "scam postings"] == pytest.approx(1.0)
+
+
+def test_duplicate_groups_follow_the_description():
+    df = pd.DataFrame({"description": ["Earn cash", "earn   CASH", "Teach kids", None, None],
+                       "title": ["a", "b", "c", "x", "y"]})
+    g = F.duplicate_groups(df)
+    assert g[0] == g[1]            # same description, different spacing and case
+    assert g[0] != g[2]
+    assert g[3] != g[4]            # no description: grouped by all text, which differs here
+
+
+def test_copies_never_straddle_the_split():
+    df = synthetic(n=300)          # every synthetic scam shares one description
+    p = F.prepare(df, "fraudulent", 1, F.PrepOptions(tfidf_min_df=2, min_category_count=5))
+    groups = pd.Series(F.duplicate_groups(F.add_derived(df)), index=df.index)
+    assert set(groups.loc[p.train_index]).isdisjoint(groups.loc[p.test_index])
+    assert p.train_groups is not None and len(p.train_groups) == len(p.y_train)
+    assert p.n_in_duplicate_groups > 0
+
+
+def test_ungrouped_split_is_still_available():
+    p = F.prepare(synthetic(), "fraudulent", 1,
+                  F.PrepOptions(tfidf_min_df=2, group_duplicates=False))
+    assert p.train_groups is None
+    assert len(p.y_test) == 40
+
+
+def test_falls_back_when_too_few_distinct_postings():
+    df = synthetic()
+    df["description"] = np.where(df["fraudulent"] == 1, "same scam text", "same real text")
+    p = F.prepare(df, "fraudulent", 1, F.PrepOptions(tfidf_min_df=2))
+    assert p.train_groups is None
+    assert "Too few distinct postings" in p.grouping_note

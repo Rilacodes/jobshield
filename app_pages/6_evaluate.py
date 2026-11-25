@@ -91,7 +91,8 @@ cost_fa = c3.number_input("Cost of flagging a real job ($)", min_value=1, max_va
 oof = state.get_oof(model_name)
 if oof is None:
     with st.spinner(f"Getting out-of-fold predictions for {model_name} on the training postings..."):
-        oof = evaluate.out_of_fold_probability(trained[model_name].model, prepared.X_train, prepared.y_train)
+        oof = evaluate.out_of_fold_probability(trained[model_name].model, prepared.X_train, prepared.y_train,
+                                               groups=prepared.train_groups)
     state.set_oof(model_name, oof)
 
 suggested = evaluate.best_cutoff(prepared.y_train, oof, cost_missed, cost_fa)

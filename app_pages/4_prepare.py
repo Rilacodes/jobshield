@@ -25,6 +25,12 @@ with st.form("prep"):
         "Test set size", 10, 40, int(opts0.test_size * 100), step=5, format="%d%%",
         help="Held back until step 6. The split keeps the same share of scams in both sets (stratified).",
     )
+    group_dups = st.checkbox(
+        "Keep copies of the same posting together (recommended)", opts0.group_duplicates,
+        help="Some scam postings were posted many times. With this on, all postings with the same "
+             "description go to the same side of the train/test split and of every CV fold, so the "
+             "model is never tested on a posting it has effectively already seen.",
+    )
     st.markdown("**Feature groups**")
     use_signals = st.checkbox(
         "Red flags and NLP signals", opts0.use_signals,
@@ -60,6 +66,7 @@ if submitted:
         test_size=test_pct / 100, use_signals=use_signals, use_categories=use_categories,
         use_tfidf=use_tfidf, tfidf_max_features=int(max_words), tfidf_min_df=int(min_df),
         tfidf_bigrams=bigrams, min_category_count=int(min_cat), drop_columns=list(extra_drop),
+        group_duplicates=group_dups,
     )
     try:
         with st.spinner("Splitting, then learning features from the training postings..."):
@@ -91,7 +98,21 @@ st.dataframe(split, hide_index=True, use_container_width=True,
              column_config={"postings": st.column_config.NumberColumn(format="localized"),
                             "scams": st.column_config.NumberColumn(format="localized"),
                             "share that are scams": st.column_config.NumberColumn(format="percent")})
-st.caption("The scam share matches in both sets because the split is stratified.")
+if prepared.grouping_note:
+    st.warning(prepared.grouping_note, icon=":material/warning:")
+elif prepared.options.group_duplicates:
+    st.caption(
+        f"The split is stratified (similar scam share in both sets) and grouped: "
+        f"{prepared.n_in_duplicate_groups:,} postings share their description with at least one other "
+        "posting, and each such group sits entirely in training or entirely in test. Because whole "
+        "groups move together, the test set is about, not exactly, the size you chose."
+    )
+else:
+    st.caption(
+        "The scam share matches in both sets because the split is stratified. Copies of the same posting "
+        f"may sit in both sets ({prepared.n_in_duplicate_groups:,} postings share a description with another), "
+        "which can make test results look better than they will be on new postings."
+    )
 
 st.subheader("Features")
 groups = pd.DataFrame({"feature group": list(prepared.group_sizes),
@@ -109,6 +130,10 @@ st.caption(
 st.subheader("No-leakage checklist")
 st.markdown(
     "- :material/check: Test set split off **before** any feature was learned\n"
+    + ("- :material/check: Copies of the same posting kept on one side of every split\n"
+       if prepared.train_groups is not None else
+       "- :material/close: Copies of the same posting may appear in both training and test\n")
+    +
     "- :material/check: TF-IDF word list and weights learned from training postings only\n"
     "- :material/check: Scaling (means and spreads) learned from training postings only\n"
     "- :material/check: Which category values count as rare decided from training postings only\n"

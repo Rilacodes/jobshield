@@ -132,7 +132,7 @@ def test_step4_prepares_features():
     prepared = at.session_state["prepared"]
     assert prepared is not None
     metrics = {m.label: m.value for m in at.metric}
-    assert metrics["Test postings"] == "40"
+    assert int(metrics["Test postings"]) == len(prepared.y_test)
 
 
 def test_changing_target_clears_prepared_features():

@@ -11,8 +11,8 @@ prepared = state.require_prepared()
 st.markdown(
     "JobShield trains several kinds of models and tunes each one's settings by **cross-validation**: "
     "the training postings are cut into k folds; each setting is trained on k−1 folds and scored on "
-    "the fold it didn't see, and the scores are averaged. Only the **training** postings are used. "
-    "The test set stays locked until step 6."
+    "the fold it didn't see, and the scores are averaged. Only the **training** postings are used, and "
+    "copies of the same posting always stay in the same fold. The test set stays locked until step 6."
 )
 st.caption(
     "Score = **AUC**: the chance that the model ranks a random scam above a random real posting. "
@@ -44,7 +44,8 @@ if go:
             for values in models.SPECS[name].grids[mode].values():
                 n_settings *= len(values)
             st.write(f"**{name}**: {n_settings} setting(s) × {folds} folds...")
-            results[name] = models.tune(name, prepared.X_train, prepared.y_train, mode=mode, n_folds=folds)
+            results[name] = models.tune(name, prepared.X_train, prepared.y_train, mode=mode, n_folds=folds,
+                                        groups=prepared.train_groups)
             st.write(f"Done in {results[name].seconds:.0f} s. CV AUC {results[name].cv_auc:.3f}.")
         if "LASSO logistic regression" in chosen:
             st.write("Counting the features LASSO keeps at each C...")
