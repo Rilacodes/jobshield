@@ -72,6 +72,12 @@ def can_group(y: np.ndarray, groups: np.ndarray, n_splits: int) -> bool:
     return all(len(np.unique(groups[y == c])) >= n_splits for c in np.unique(y))
 
 
+def missing_to_nan(df: pd.DataFrame) -> pd.DataFrame:
+    """Treat every kind of missing value (None, pd.NA, NaN) as NaN, so the imputer catches it."""
+    df = pd.DataFrame(df).astype(object)
+    return df.where(df.notna(), np.nan)
+
+
 def combine_text(df: pd.DataFrame) -> np.ndarray:
     """All text fields joined into one string per posting (input to TF-IDF)."""
     return _text(df, TEXT_COLUMNS).to_numpy()
@@ -156,7 +162,8 @@ def build_preprocessor(columns: list[str], options: PrepOptions) -> ColumnTransf
     cat_cols = [c for c in CATEGORY_COLUMNS if c in columns]
     if options.use_categories and cat_cols:
         parts.append(("category", Pipeline([
-            ("fill", SimpleImputer(strategy="constant", fill_value="(not given)")),
+            ("missing", FunctionTransformer(missing_to_nan, feature_names_out="one-to-one")),
+            ("fill", SimpleImputer(strategy="constant", fill_value="(not given)", keep_empty_features=True)),
             ("onehot", OneHotEncoder(handle_unknown="infrequent_if_exist",
                                      min_frequency=options.min_category_count)),
         ]), cat_cols))

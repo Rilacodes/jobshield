@@ -170,3 +170,12 @@ def test_falls_back_when_too_few_distinct_postings():
     p = F.prepare(df, "fraudulent", 1, F.PrepOptions(tfidf_min_df=2))
     assert p.train_groups is None
     assert "Too few distinct postings" in p.grouping_note
+
+
+def test_missing_country_becomes_not_given():
+    df = synthetic()
+    df.loc[:30, "location"] = None
+    p = F.prepare(df, "fraudulent", 1, F.PrepOptions(tfidf_min_df=2, min_category_count=1))
+    names = p.feature_names
+    assert "country = (not given)" in names
+    assert not any(n.endswith("= None") or n.endswith("= nan") for n in names)

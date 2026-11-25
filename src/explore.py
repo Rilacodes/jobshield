@@ -6,6 +6,7 @@ the target column and the value that means "scam" from step 2.
 
 from __future__ import annotations
 
+import numpy as np
 import pandas as pd
 
 # Red flags we can compute from EMSCAD-style columns. Each entry:
@@ -63,7 +64,8 @@ def add_derived(df: pd.DataFrame) -> pd.DataFrame:
     out = df.copy()
     if "location" in out.columns and "country" not in out.columns:
         country = out["location"].astype("string").str.split(",").str[0].str.strip()
-        out["country"] = country.where(country.notna() & (country != ""), None)
+        # Missing as np.nan (not None) so the imputer in step 4 fills it with "(not given)".
+        out["country"] = country.astype(object).where(country.notna() & (country != ""), np.nan)
     return out
 
 
