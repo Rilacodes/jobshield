@@ -2,6 +2,8 @@
 
 An ML toolbox that helps career advisors spot job-posting scams. JobShield scores postings for scam risk, explains why in plain language, and walks a non-expert through the full modeling workflow behind the score.
 
+**Live app: https://isthisjobreal.streamlit.app/** (free hosting; if it's asleep, click the wake-up button and wait about 30 seconds).
+
 BSAN 750 Final Group Project, Fall 2026.
 
 ## The 8 steps
