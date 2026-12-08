@@ -4,6 +4,7 @@ import pandas as pd
 import streamlit as st
 
 from src import charts, models, state
+from src.memory import release_memory
 
 st.title("Step 5: Model & tune")
 prepared = state.require_prepared()
@@ -49,6 +50,7 @@ if go:
             st.write(f"**{name}**: {n_settings} setting(s) × {folds} folds...")
             results[name] = models.tune(name, prepared.X_train, prepared.y_train, mode=mode, n_folds=folds,
                                         groups=prepared.train_groups)
+            release_memory()  # keeps the app under Streamlit Cloud's 1 GB limit
             st.write(f"Done in {results[name].seconds:.0f} s. CV AUC {results[name].cv_auc:.3f}.")
         if "LASSO logistic regression" in chosen:
             st.write("Counting the features LASSO keeps at each C...")

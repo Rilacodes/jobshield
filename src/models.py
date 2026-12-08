@@ -21,6 +21,11 @@ from sklearn.neural_network import MLPClassifier
 SEED = 42
 
 
+# Threads for random forest and XGBoost. Not -1 ("all CPUs"): a cloud server can report many
+# more CPUs than the app may use, and every extra thread adds memory.
+N_THREADS = 2
+
+
 def _sklearn_at_least(major: int, minor: int) -> bool:
     parts = sklearn.__version__.split(".")
     return (int(parts[0]), int(parts[1])) >= (major, minor)
@@ -42,7 +47,10 @@ def _xgboost(scale_pos_weight: float):
     return XGBClassifier(
         n_estimators=200, max_depth=4, learning_rate=0.1, subsample=0.8, colsample_bytree=0.5,
         scale_pos_weight=scale_pos_weight, tree_method="hist", eval_metric="auc",
-        n_jobs=-1, random_state=SEED,
+        # Fewer histogram bins and a smaller node cache cut XGBoost's memory by about two thirds on
+        # ~5,000 TF-IDF columns (CV AUC about 0.98 either way) and keep it under Streamlit Cloud's 1 GB.
+        max_bin=32, max_cached_hist_node=256,
+        n_jobs=N_THREADS, random_state=SEED,
     )
 
 
@@ -64,7 +72,8 @@ class ModelSpec:
     grids: dict[str, dict[str, list]]        # "Quick" / "Thorough" -> parameter grid
     knobs: dict[str, str]                    # parameter -> plain-language meaning
     imbalance: str                           # how this model handles rare scams
-    search_jobs: int                         # parallel folds (1 when the model itself is parallel)
+    search_jobs: int                         # parallel folds. Keep 1: each extra worker process copies
+                                             # the data and pushed the app past Streamlit Cloud's 1 GB.
 
 
 SPECS: dict[str, ModelSpec] = {
@@ -78,14 +87,14 @@ SPECS: dict[str, ModelSpec] = {
         knobs={"C": "How weak the penalty is: C = 1/λ. Larger C keeps more features (less shrinkage); "
                     "smaller C keeps fewer."},
         imbalance="Class weights: each scam counts about 20× as much as a real posting while training.",
-        search_jobs=-1,
+        search_jobs=1,
     ),
     "Random forest": ModelSpec(
         name="Random forest",
         what_it_is="Hundreds of decision trees, each grown on a bootstrap sample and a random subset of "
                    "features at every split; their votes are averaged.",
         make=lambda spw: RandomForestClassifier(
-            n_estimators=200, class_weight="balanced_subsample", n_jobs=-1, random_state=SEED),
+            n_estimators=200, class_weight="balanced_subsample", n_jobs=N_THREADS, random_state=SEED),
         grids={"Quick": {"max_features": ["sqrt", 0.05]},
                "Thorough": {"max_features": ["sqrt", "log2", 0.05], "min_samples_leaf": [1, 3]}},
         knobs={"max_features": "Features each split may choose from (m). Smaller m makes trees more "
@@ -117,7 +126,7 @@ SPECS: dict[str, ModelSpec] = {
                "alpha": "L2 penalty on the weights, like ridge regression; larger means more shrinkage."},
         imbalance="No class weights (scikit-learn's network doesn't support them). AUC doesn't depend on "
                   "a cutoff, and step 6 picks the cutoff by cost.",
-        search_jobs=-1,
+        search_jobs=1,
     ),
 }
 

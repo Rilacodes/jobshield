@@ -4,6 +4,7 @@ import pandas as pd
 import streamlit as st
 
 from src import features, state
+from src.memory import release_memory
 
 st.title("Step 4: Prepare")
 df, target, positive = state.require_problem()
@@ -71,6 +72,7 @@ if submitted:
     try:
         with st.spinner("Splitting, then learning features from the training postings..."):
             state.set_prepared(features.prepare(df, target, positive, options))
+            release_memory()  # keeps the app under Streamlit Cloud's 1 GB limit
     except ValueError as err:
         st.error(str(err))
         st.stop()
