@@ -154,8 +154,11 @@ if prepared.options.use_signals:
     )
 
 with st.expander("Preview the features of a few training postings"):
-    signal_idx = [i for i, n in enumerate(prepared.feature_names) if n in
-                  features.JobSignals().get_feature_names_out()]
+    # Work out the signal names once. Calling get_feature_names_out() inside the loop re-ran
+    # every signal for each of ~5,000 features, which froze the page for minutes and made
+    # Streamlit Cloud restart the app.
+    signal_names = set(features.JobSignals().get_feature_names_out())
+    signal_idx = [i for i, n in enumerate(prepared.feature_names) if n in signal_names]
     if signal_idx:
         preview = pd.DataFrame(prepared.X_train[:5][:, signal_idx].toarray(),
                                columns=[prepared.feature_names[i] for i in signal_idx])
