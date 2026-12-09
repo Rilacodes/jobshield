@@ -5,7 +5,7 @@ import streamlit as st
 from src import problem, state, ui
 
 st.title("Step 2: Define the problem")
-ui.tagline("Every good mystery needs a question. Ours: scam or legit? 🕵️")
+ui.tagline("Every good mystery needs a question. Ours: scam or legit? 🕵️", cat="got_this")
 df = state.require_data()
 
 st.markdown(

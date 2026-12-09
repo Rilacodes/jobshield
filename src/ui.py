@@ -98,6 +98,14 @@ def next_step_button(page: str, label: str, key: str) -> None:
         st.switch_page(page)
 
 
-def tagline(text: str) -> None:
-    """A short, witty subtitle under a step's title."""
-    st.markdown(f"##### _{text}_")
+def tagline(text: str, cat: str | None = None) -> None:
+    """A short, witty subtitle under a step's title, with an optional cat beside it."""
+    from src import cats  # local import: cats is optional decoration
+
+    if cat and cats.path(cat).exists():
+        words, pic = st.columns([5, 1], vertical_alignment="center")
+        words.markdown(f"##### _{text}_")
+        with pic:
+            cats.show(cat, 130)
+    else:
+        st.markdown(f"##### _{text}_")

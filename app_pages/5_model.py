@@ -8,7 +8,7 @@ from src import charts, models, state
 from src.memory import release_memory
 
 st.title("Step 5: Model & tune")
-ui.tagline("Training day. Four models walk into a cross-validation... 🏋️")
+ui.tagline("Training day. Four models walk into a cross-validation... 🏋️", cat="coffee_stack")
 prepared = state.require_prepared()
 
 st.markdown(

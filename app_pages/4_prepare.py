@@ -8,7 +8,7 @@ from src import features, state
 from src.memory import release_memory
 
 st.title("Step 4: Prepare")
-ui.tagline("Models can't read, so we turn postings into numbers. No peeking at the test! 🙈")
+ui.tagline("Models can't read, so we turn postings into numbers. No peeking at the test! 🙈", cat="ready")
 df, target, positive = state.require_problem()
 
 st.markdown(
