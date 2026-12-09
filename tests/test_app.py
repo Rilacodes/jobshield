@@ -293,3 +293,10 @@ def test_step8_checks_a_message_without_a_model_score(monkeypatch):
     assert not at.exception
     assert any("Messages get no model score" in i.value for i in at.info)
     assert not any(m.label == "Trust score" for m in at.metric)
+
+
+def test_genz_wording_covers_every_risk_tier():
+    from src import ui
+    for table in (ui.GENZ_POSTING, ui.GENZ_MESSAGE):
+        assert set(table) == set(ui.RISK_COLOURS)
+        assert all(headline and tip for headline, tip in table.values())

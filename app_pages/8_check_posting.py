@@ -1,5 +1,7 @@
 """Step 8: check one posting or recruiter message and explain the result in plain language."""
 
+from pathlib import Path
+
 import streamlit as st
 
 from src import assistant, check, state, ui
@@ -25,7 +27,20 @@ st.caption("AI assistant: " + ("on" if api_key else
            "off. Add the class OpenAI key to `.streamlit/secrets.toml` to turn it on "
            "(see `.streamlit/secrets.toml.example`). A plain explanation is shown instead."))
 
-mode = st.radio("What are you checking?", ["Job posting", "Recruiter message"], horizontal=True)
+mode_col, vibe_col = st.columns([3, 1])
+mode = mode_col.radio("What are you checking?", ["Job posting", "Recruiter message"], horizontal=True)
+genz = vibe_col.toggle("Gen Z mode", value=True, help="Same result, more fun wording. Turn off for the "
+                       "professional version for career advisors.")
+
+# Image shown under a high-risk result in Gen Z mode, if the file is in the repo.
+SCAMMED_IMAGE = Path(__file__).resolve().parent.parent / "assets" / "scammed.png"
+
+
+def _vibe_extras(tier: str) -> None:
+    """Under the result card: the Gen Z image for high risk, and the 'not a verdict' reminder."""
+    if genz and tier == "High risk" and SCAMMED_IMAGE.exists():
+        st.image(str(SCAMMED_IMAGE), width=220)
+    st.caption("Risk indicators, not a verdict. JobShield can be wrong; always verify the company yourself.")
 
 FIELD_KEYS = {f: f"chk_{f}" for f in check.POSTING_FIELDS}
 for f, k in FIELD_KEYS.items():
@@ -113,12 +128,16 @@ if mode == "Job posting":
         similar = check.similar_known(prepared, df, text)
 
         st.divider()
-        ui.result_card(
-            big=str(verdict.trust_score), out_of="/100", headline=verdict.tier,
-            detail=(f"Trust score · scam probability {verdict.probability:.0%}. High risk at "
-                    f"{verdict.cutoff:.0%} or more (the step 6 cutoff), Medium from {verdict.cutoff / 2:.0%}."),
-            colour=ui.RISK_COLOURS[verdict.tier], fill=verdict.trust_score / 100,
-        )
+        facts = (f"Trust score · scam probability {verdict.probability:.0%}. High risk at "
+                 f"{verdict.cutoff:.0%} or more (the step 6 cutoff), Medium from {verdict.cutoff / 2:.0%}.")
+        if genz:
+            vibe, tip = ui.GENZ_POSTING[verdict.tier]
+            headline, detail = vibe, f"{tip}<br><b>{verdict.tier}</b> · {facts}"
+        else:
+            headline, detail = verdict.tier, facts
+        ui.result_card(big=str(verdict.trust_score), out_of="/100", headline=headline, detail=detail,
+                       colour=ui.RISK_COLOURS[verdict.tier], fill=verdict.trust_score / 100)
+        _vibe_extras(verdict.tier)
 
         st.subheader("Why")
         r1, r2 = st.columns(2)
@@ -156,11 +175,15 @@ else:
         flags = check.red_flags(text)
         n, total = len(flags), len(check.RED_FLAG_RULES)
         tier = "High risk" if n >= 3 else "Medium risk" if n >= 1 else "Low risk"
-        ui.result_card(
-            big=str(n), out_of=f"/{total}", headline=f"{tier} message",
-            detail="Warning signs from FTC and BBB guidance found in this message.",
-            colour=ui.RISK_COLOURS[tier], fill=n / total,
-        )
+        facts = "Warning signs from FTC and BBB guidance found in this message."
+        if genz:
+            vibe, tip = ui.GENZ_MESSAGE[tier]
+            headline, detail = vibe, f"{tip}<br><b>{tier} message</b> · {facts}"
+        else:
+            headline, detail = f"{tier} message", facts
+        ui.result_card(big=str(n), out_of=f"/{total}", headline=headline, detail=detail,
+                       colour=ui.RISK_COLOURS[tier], fill=n / total)
+        _vibe_extras(tier)
         similar = check.similar_known(prepared, df, text)
         _similar(similar)
         _flag_table(flags)

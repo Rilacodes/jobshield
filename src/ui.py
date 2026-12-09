@@ -54,6 +54,23 @@ def workflow_progress() -> None:
 RISK_COLOURS = {"High risk": "#d92d20", "Medium risk": "#eda100", "Low risk": "#1baf7a"}
 
 
+# Step 8's "Gen Z mode": a headline and a one-line tip per risk tier. The professional
+# wording (tier name, trust score, probability) stays on the card underneath.
+GENZ_POSTING = {
+    "High risk": ("Sorry big dawg, you're getting scammed 💀",
+                  "Major scam energy. Do not send money, your SSN or your bank info."),
+    "Medium risk": ("Hmm, kinda sus 🤨",
+                    "A few red flags. Look the company up yourself before you go any further."),
+    "Low risk": ("You're good, bestie ✅",
+                 "No cap, this one looks legit. Still check the company's real website before applying."),
+}
+GENZ_MESSAGE = {
+    "High risk": ("Big red flag energy 🚩", "This message is giving scammer. Do not reply with personal info."),
+    "Medium risk": ("Lowkey sus 👀", "Something's off. Verify who sent it before you answer."),
+    "Low risk": ("Looks clean ✨", "No warning signs here. Still, never pay to get a job."),
+}
+
+
 def result_card(big: str, out_of: str, headline: str, detail: str, colour: str, fill: float) -> None:
     """A large, coloured result card: a big number, a headline, one line of detail and a bar.
 
