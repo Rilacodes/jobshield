@@ -37,7 +37,7 @@ def _vibe_extras(tier: str) -> None:
     """Under the result card: the Gen Z mascot for this tier, and the 'not a verdict' reminder."""
     if genz and VIBE_IMAGES[tier].exists():
         cats.show_centered(VIBE_IMAGES[tier].stem, width=220)
-    st.markdown("<p style='text-align:center;color:rgba(49,51,63,0.6);font-size:0.875rem'>"
+    st.markdown("<p style='text-align:center;opacity:0.6;font-size:0.875rem'>"
                 "Risk indicators, not a verdict. JobShield can be wrong; always verify the company yourself.</p>",
                 unsafe_allow_html=True)
 

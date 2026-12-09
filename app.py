@@ -25,6 +25,7 @@ pages = [
 with st.sidebar:
     st.markdown("## :material/shield: JobShield")
     st.caption("Is this job real? Spot job-posting scams with machine learning.")
+ui.theme_switcher()  # before the page runs, so it shows even when a step stops early
 
 nav = st.navigation(pages)
 nav.run()

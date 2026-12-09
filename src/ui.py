@@ -109,3 +109,49 @@ def tagline(text: str, cat: str | None = None) -> None:
             cats.show(cat, 130)
     else:
         st.markdown(f"##### _{text}_")
+
+
+THEMES = ["System", "Light", "Dark"]
+
+# Clicks Streamlit's own theme switch in the ⋮ menu (System / Light / Dark), with the
+# menu hidden while it happens. No page reload, so loaded data and trained models stay.
+_SWITCH_JS = """
+<script>
+(async () => {
+  const doc = window.parent && window.parent.document && window.parent.document.querySelector('[data-testid="stMainMenu"]')
+    ? window.parent.document : document;
+  const hide = doc.createElement('style');
+  hide.textContent = '[data-baseweb="popover"]{opacity:0 !important}';
+  doc.head.appendChild(hide);
+  const wait = ms => new Promise(r => setTimeout(r, ms));
+  try {
+    const menu = doc.querySelector('[data-testid="stMainMenu"] button') || doc.querySelector('[data-testid="stMainMenu"]');
+    if (!menu) return;
+    menu.click();
+    let item = null;
+    for (let i = 0; i < 20 && !item; i++) { await wait(50); item = doc.querySelector('[data-testid="stMainMenuItem-theme-__CHOICE__"]'); }
+    if (item) item.click();
+    await wait(100);
+    if (doc.querySelector('[data-testid="stMainMenuList"]')) doc.dispatchEvent(new KeyboardEvent('keydown', {key: 'Escape', bubbles: true}));
+  } finally {
+    setTimeout(() => hide.remove(), 300);
+  }
+})();
+</script>
+"""
+
+
+def _queue_theme() -> None:
+    st.session_state["_theme_pending"] = st.session_state.get("theme_choice")
+
+
+def theme_switcher() -> None:
+    """System / Light / Dark switch at the bottom of the sidebar."""
+    with st.sidebar:
+        st.segmented_control(
+            "Theme", THEMES, key="theme_choice", width="stretch",
+            on_change=_queue_theme, label_visibility="collapsed",
+        )
+        choice = st.session_state.pop("_theme_pending", None)
+        if choice in THEMES:
+            st.html(_SWITCH_JS.replace("__CHOICE__", choice), unsafe_allow_javascript=True)

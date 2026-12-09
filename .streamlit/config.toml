@@ -4,3 +4,11 @@
 primaryColor = "#2a78d6"
 baseRadius = "medium"
 showWidgetBorder = true
+
+# Light and dark versions, so the app follows the system setting and the sidebar
+# switch can flip between them. Same blues as the charts in src/charts.py.
+[theme.light]
+primaryColor = "#2a78d6"
+
+[theme.dark]
+primaryColor = "#3987e5"
