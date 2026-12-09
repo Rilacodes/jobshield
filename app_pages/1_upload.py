@@ -8,6 +8,7 @@ from src import cats
 from src import data, state, ui
 
 st.title("Step 1: Upload data")
+ui.tagline("No data, no detective work. Let's feed the cat. 🐟")
 MASCOT = Path(__file__).resolve().parent.parent / "assets" / "mascot.png"
 pitch_col, mascot_col = st.columns([5, 1], vertical_alignment="center")
 pitch_col.markdown("##### Is this job real? JobShield scores job postings for scam risk and explains why, "
@@ -21,8 +22,8 @@ k3.metric("Median loss per victim, Q4 2025", "$2,000", border=True)
 st.caption("Sources: FTC Consumer Sentinel; median loss from KJRH, citing FTC data.")
 st.divider()
 st.markdown(
-    "Load a table of job postings, one row per posting. Use your own CSV, or the "
-    "**EMSCAD** sample: 17,880 real postings from 2012–2014, 866 of them labeled as scams "
+    "Load a table of job postings, one row per posting. Bring your own CSV, or borrow ours: the "
+    "**EMSCAD** sample, 17,880 real postings from 2012–2014, with 866 of them caught red-handed as scams "
     "(University of the Aegean)."
 )
 
@@ -36,7 +37,7 @@ source = st.radio(
 if source == "Use the EMSCAD sample":
     if data.sample_available():
         if st.button("Load the EMSCAD sample", type="primary"):
-            with cats.waiting("Loading 17,880 postings...", "ready"):
+            with cats.waiting("Herding 17,880 postings into one place...", "ready"):
                 state.set_data(data.load_sample(), "EMSCAD sample")
     else:
         st.warning(
@@ -59,7 +60,7 @@ df = state.get_data()
 summary = data.summarize(df)
 
 st.divider()
-st.subheader(f"Preview: {state.get_source()}")
+st.subheader(f"Sneak peek: {state.get_source()}")
 
 c1, c2, c3 = st.columns(3)
 c1.metric("Rows", f"{summary.n_rows:,}")
@@ -75,27 +76,27 @@ if summary.class_balance is not None:
     minority = summary.class_balance["share %"].min()
     if minority < 20:
         st.caption(
-            f"The smaller class is only {minority}% of rows, so accuracy will be misleading. "
+            f"The smaller class is only {minority}% of rows, so accuracy will be misleading (a model that trusts everyone would still look smart). "
             "Step 6 uses AUC, recall and a cost-based cutoff instead."
         )
 
 if summary.likely_id_columns:
     cols = ", ".join(f"`{c}`" for c in summary.likely_id_columns)
     st.info(
-        f"{cols} looks like a row ID (unique for every row). IDs carry no information about "
-        "scams, so drop them before modeling in step 4.",
+        f"{cols} looks like a row ID (unique for every row). IDs are name tags: they say who, "
+        "not whether they're shady. Drop them before modeling in step 4.",
         icon=":material/info:",
     )
 
 left, right = st.columns(2)
 with left:
-    st.markdown("**Missing values by column**")
+    st.markdown("**Missing values by column** (who ghosted us)")
     if summary.missing_by_column.empty:
         st.caption("No missing values.")
     else:
         st.dataframe(summary.missing_by_column, hide_index=True, width="stretch")
 with right:
-    st.markdown("**Column types**")
+    st.markdown("**Column types** (meet the cast)")
     st.dataframe(summary.column_types, hide_index=True, width="stretch")
 
 next_col, clear_col, _ = st.columns([1, 1, 2])

@@ -3,22 +3,23 @@
 import pandas as pd
 import streamlit as st
 
-from src import cats
+from src import cats, ui
 from src import charts, models, state
 from src.memory import release_memory
 
 st.title("Step 5: Model & tune")
+ui.tagline("Training day. Four models walk into a cross-validation... 🏋️")
 prepared = state.require_prepared()
 
 st.markdown(
-    "JobShield trains several kinds of models and tunes each one's settings by **cross-validation**: "
+    "Four models enter, one leaves with the best score. JobShield tunes each one's settings by **cross-validation**: "
     "the training postings are cut into k folds; each setting is trained on k−1 folds and scored on "
     "the fold it didn't see, and the scores are averaged. Only the **training** postings are used, and "
-    "copies of the same posting always stay in the same fold. The test set stays locked until step 6."
+    "copies of the same posting always stay in the same fold. The test set stays locked in the vault until step 6."
 )
 st.caption(
     "Score = **AUC**: the chance that the model ranks a random scam above a random real posting. "
-    "0.5 is guessing; 1.0 is perfect. It needs no cutoff, so it's fair even though scams are rare."
+    "0.5 is a coin flip; 1.0 is a psychic. It needs no cutoff, so it's fair even though scams are rare."
 )
 
 available = models.available_models()
@@ -43,7 +44,7 @@ if go:
         st.error("Pick at least one model.")
         st.stop()
     results = dict(state.get_trained())
-    with st.status("Training models...", expanded=True) as status:
+    with st.status("Training models... they're lifting 🏋️", expanded=True) as status:
         pic1, pic2, _ = st.columns([1, 1, 3])
         with pic1:
             cats.show("training", 150)
@@ -67,24 +68,24 @@ if go:
 
 trained = state.get_trained()
 if not trained:
-    cats.blocked("Pick the models above, then click **Train and tune**.", "idle")
+    cats.blocked("Pick your fighters above, then click **Train and tune**.", "idle")
     st.stop()
 
 # --- Comparison ---------------------------------------------------------------
 st.divider()
-st.header("How the models compare")
+st.header("How the models compare: the leaderboard 🏆")
 table = models.comparison_table(trained)
 best = table.iloc[0]
 st.markdown(
     f"**{best['model']}** has the highest cross-validated AUC: **{best['CV AUC']:.3f}** "
-    f"(± {best['± (SD across folds)']:.3f} across folds). Every model is far above 0.5, the score of guessing."
+    f"(± {best['± (SD across folds)']:.3f} across folds). Every model is far above 0.5, the score of a coin flip."
 )
 if len(table) > 1:
     gap = table.iloc[0]["CV AUC"] - table.iloc[1]["CV AUC"]
     if gap < table.iloc[0]["± (SD across folds)"] + table.iloc[1]["± (SD across folds)"]:
         st.caption(
             f"The gap to {table.iloc[1]['model']} ({gap:.3f}) is about as big as the fold-to-fold "
-            "variation, so treat the top models as close. Step 6 compares them on the untouched test set."
+            "variation, so call it a photo finish. Step 6 settles it on the untouched test set."
         )
     st.altair_chart(charts.score_dots(table, "model", "CV AUC", "± (SD across folds)"),
                     width="stretch")
@@ -95,7 +96,7 @@ with st.expander("Show as a table"):
                                 "tuning time (s)": st.column_config.NumberColumn(format="%.0f")})
 
 # --- Each model ------------------------------------------------------------
-st.header("How each model was tuned")
+st.header("How each model was tuned (behind the scenes)")
 for name in [n for n in models.SPECS if n in trained]:
     t = trained[name]
     spec = models.SPECS[name]
@@ -129,6 +130,6 @@ for name in [n for n in models.SPECS if n in trained]:
         st.caption(f"{t.n_folds}-fold cross-validation on {len(prepared.y_train):,} training postings; "
                    f"tuning took {t.seconds:.0f} s. The best setting was then refit on all training postings.")
 
-st.success("Models are trained. Continue to step 6 to test them on postings they have never seen.",
+st.success("Models are trained and flexing. Step 6 is the real exam: postings they've never seen.",
            icon=":material/check:")
 st.page_link("app_pages/6_evaluate.py", label="Go to Step 6: Evaluate", icon=":material/arrow_forward:")

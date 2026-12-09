@@ -96,3 +96,8 @@ def next_step_button(page: str, label: str, key: str) -> None:
     """A primary button that takes the user to the next step."""
     if st.button(label, type="primary", icon=":material/arrow_forward:", key=key):
         st.switch_page(page)
+
+
+def tagline(text: str) -> None:
+    """A short, witty subtitle under a step's title."""
+    st.markdown(f"##### _{text}_")

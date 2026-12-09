@@ -2,16 +2,17 @@
 
 import streamlit as st
 
-from src import cats
+from src import cats, ui
 from src import charts, interpret, models, state
 
 st.title("Step 7: Interpret")
+ui.tagline("Opening the black box. No magic, just math. 🔍")
 trained = state.require_trained()
 prepared = state.get_prepared()
 chosen = state.get_chosen()
 
 st.markdown(
-    "Which information does JobShield lean on? This step answers with three views. "
+    "What makes JobShield tick? This step spills the tea with three views. "
     "**Importance means useful for prediction, not a cause**: a missing logo doesn't make a posting a "
     "scam; it's just common in the scams this dataset contains."
 )
@@ -23,7 +24,7 @@ model_name = st.selectbox("Model to explain", names, index=names.index(default),
 model = trained[model_name].model
 
 # --- 1. Permutation importance ----------------------------------------------
-st.header("1. What the model relies on")
+st.header("1. What the model relies on (its secret sauce)")
 st.markdown(
     "Scramble one piece of information across the test postings (keep its values, break their link to "
     "each posting) and see how much the AUC drops. A big drop means the model leans on it. "
@@ -34,7 +35,7 @@ if key not in st.session_state:
     grind = st.empty()
     with grind:
         cats.show("grinding", 150)
-    bar = st.progress(0.0, text="Scrambling each piece of information...")
+    bar = st.progress(0.0, text="Scrambling each piece of information (scrambled, not stirred)...")
     groups = interpret.feature_groups(prepared)
     st.session_state[key] = interpret.permutation_importance(
         model, prepared.X_test, prepared.y_test, groups, n_repeats=3,
@@ -69,7 +70,7 @@ with st.expander("Show as a table"):
                                 "± (SD)": st.column_config.NumberColumn(format="%.4f")})
 
 # --- 2. LASSO red flags ------------------------------------------------------
-st.header("2. Red flags with a direction (LASSO)")
+st.header("2. Red flags with a direction (LASSO lassos the important ones 🤠)")
 lasso_name = "LASSO logistic regression"
 if lasso_name not in trained:
     st.info("Train LASSO logistic regression in step 5 to see which red flags push toward scam or real.")
@@ -97,16 +98,16 @@ else:
         st.dataframe(shown[shown["effect"] < 0].head(12)[["feature", "kind", "effect"]],
                      hide_index=True, width="stretch", column_config=cfg)
     st.caption(
-        "Words like a company's name can rank high when that company posted many scams: the model learns "
+        "Words like a company's name can rank high when that company posted many scams (repeat offenders): the model learns "
         "the template, not a general rule. Red flags such as a missing company profile generalize better."
     )
 
     # --- 3. Bootstrap stability ------------------------------------------------
-    st.header("3. How stable are these red flags?")
+    st.header("3. How stable are these red flags? Trust issues, tested")
     st.markdown(
         "Refit LASSO on many bootstrap resamples of the training postings (drawn with replacement, keeping "
         "copies of a posting together). A red flag that's **selected in** nearly every resample is a "
-        "stable finding; one that comes and goes is fragile."
+        "stable finding; one that comes and goes is a fair-weather friend."
     )
     c1, c2 = st.columns([1, 2])
     n_boot = c1.select_slider("Resamples", [10, 20, 50], value=20,
@@ -117,7 +118,7 @@ else:
         grind = st.empty()
         with grind:
             cats.show("grinding", 150)
-        bar = st.progress(0.0, text="Refitting LASSO on resamples...")
+        bar = st.progress(0.0, text="Refitting LASSO on resamples, again and again...")
         st.session_state[bkey] = interpret.bootstrap_lasso(
             prepared.X_train, prepared.y_train, float(trained[lasso_name].best_params["C"]),
             prepared.feature_names, n_boot=n_boot, groups=prepared.train_groups,

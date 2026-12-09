@@ -123,7 +123,8 @@ def test_step3_runs_on_emscad_like_data():
     at.switch_page("app_pages/3_explore.py").run(timeout=60)
     assert not at.exception
     headers = [h.value for h in at.header]
-    assert headers == ["Red flags", "Scam rate by category", "The words in the posting"]
+    assert headers == ["Red flags 🚩", "Scam rate by category: which industries are sus",
+                       "The words in the posting: reading between the lines"]
 
 
 def test_step4_prepares_features():
@@ -221,7 +222,8 @@ def test_step6_evaluates_and_saves_the_choice():
     at.switch_page("app_pages/6_evaluate.py").run(timeout=120)
     assert not at.exception
     assert [h.value for h in at.header][:3] == [
-        "1. How well each model ranks scams", "2. Choose a model and a cutoff", "3. Results on the test postings"]
+        "1. How well each model ranks scams", "2. Choose a model and a cutoff: where do we draw the line?",
+        "3. Results on the test postings: the report card 📝"]
     chosen = at.session_state["chosen"]
     assert chosen["model"] == "LASSO logistic regression"
     assert 0 < chosen["cutoff"] < 1
@@ -245,8 +247,9 @@ def test_step7_explains_the_model():
     at.switch_page("app_pages/7_interpret.py").run(timeout=180)
     assert not at.exception
     headers = [h.value for h in at.header]
-    assert headers[:3] == ["1. What the model relies on", "2. Red flags with a direction (LASSO)",
-                           "3. How stable are these red flags?"]
+    assert headers[:3] == ["1. What the model relies on (its secret sauce)",
+                           "2. Red flags with a direction (LASSO lassos the important ones 🤠)",
+                           "3. How stable are these red flags? Trust issues, tested"]
     run = next(b for b in at.button if b.label == "Run the bootstrap")
     at.select_slider[0].set_value(10)
     run.click().run(timeout=300)
@@ -279,7 +282,8 @@ def test_step8_checks_the_suspicious_sample(monkeypatch):
     card = next(m.value for m in at.markdown if "/100" in m.value)  # the coloured result card
     assert "Trust score" in card and "scam probability" in card
     assert any(tier in card for tier in ("High risk", "Medium risk", "Low risk"))
-    assert [s.value for s in at.subheader][:3] == ["Why", "Warning signs from FTC and BBB guidance", "Explanation"]
+    assert [s.value for s in at.subheader][:3] == ["Why (the receipts 🧾)", "Warning signs from FTC and BBB guidance 🚩",
+                                                  "Explanation, in plain English"]
     assert any("risk indicators, not a verdict" in m.value for m in at.markdown)
 
 

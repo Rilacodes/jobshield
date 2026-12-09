@@ -3,9 +3,10 @@
 import pandas as pd
 import streamlit as st
 
-from src import charts, explore, state
+from src import charts, explore, state, ui
 
 st.title("Step 3: Explore")
+ui.tagline("Time to snoop. What do scam postings have in common? 👀")
 df, target, positive = state.require_problem()
 
 
@@ -14,7 +15,7 @@ def _prepared(data: pd.DataFrame) -> pd.DataFrame:
     return explore.add_derived(data)
 
 
-@st.cache_data(show_spinner="Searching postings for scam phrases...")
+@st.cache_data(show_spinner="Sniffing postings for scam phrases...")
 def _phrases(data: pd.DataFrame, tgt: str, pos):
     return explore.phrase_table(data, tgt, pos)
 
@@ -23,14 +24,14 @@ data = _prepared(df)
 base = explore.overall_rate(data, target, positive)
 
 st.markdown(
-    f"Before building any model, look at what scam postings have in common. Across all labeled "
+    f"Before building any model, let's people-watch the postings. Across all labeled "
     f"postings, **{base:.1%} are scams**: that is the dashed line on every chart. "
     f"A bar far past the line marks a trait that shows up much more often in scams."
 )
-st.caption("These are associations in this dataset, not causes: a missing logo doesn't make a posting a scam.")
+st.caption("Correlation, not causation: a missing logo doesn't make a posting a scam. It just hangs out with them a lot.")
 
 # --- 1. Red flags -------------------------------------------------------------
-st.header("Red flags")
+st.header("Red flags 🚩")
 flags = explore.red_flag_table(data, target, positive)
 if flags.empty:
     st.info("This dataset doesn't have the EMSCAD columns used for red flags "
@@ -60,7 +61,7 @@ else:
         )
 
 # --- 2. Scam rate by category -----------------------------------------------
-st.header("Scam rate by category")
+st.header("Scam rate by category: which industries are sus")
 cat_cols = explore.category_columns(data, target)
 if not cat_cols:
     st.info("No category columns (like industry or job function) were found.")
@@ -92,7 +93,7 @@ else:
             )
 
 # --- 3. The words in the posting -------------------------------------------
-st.header("The words in the posting")
+st.header("The words in the posting: reading between the lines")
 phrases = _phrases(data, target, positive)
 if phrases.empty:
     st.info("No text columns (title, description, requirements, benefits) were found.")
@@ -112,7 +113,7 @@ else:
     if not weak.empty:
         names = ", ".join(f'"{p}"' for p in weak["phrase"])
         st.caption(
-            f"Not every phrase from scam warnings holds up here: {names} "
+            f"Myth busted: not every phrase from scam warnings holds up here. {names} "
             f"{'is' if len(weak) == 1 else 'are'} no more common in scams than in real postings."
         )
     with st.expander("Show as a table"):
