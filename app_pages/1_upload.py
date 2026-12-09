@@ -5,7 +5,7 @@ from pathlib import Path
 import streamlit as st
 
 from src import cats
-from src import data, state
+from src import data, state, ui
 
 st.title("Step 1: Upload data")
 MASCOT = Path(__file__).resolve().parent.parent / "assets" / "mascot.png"
@@ -98,6 +98,10 @@ with right:
     st.markdown("**Column types**")
     st.dataframe(summary.column_types, hide_index=True, width="stretch")
 
-if st.button("Clear data and start over"):
-    state.clear_data()
-    st.rerun()
+next_col, clear_col, _ = st.columns([1, 1, 2])
+with next_col:
+    ui.next_step_button("app_pages/2_define_problem.py", "Go to Step 2: Define problem", key="next_step_2")
+with clear_col:
+    if st.button("Clear data and start over"):
+        state.clear_data()
+        st.rerun()

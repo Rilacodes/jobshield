@@ -90,3 +90,9 @@ def result_card(big: str, out_of: str, headline: str, detail: str, colour: str, 
         f'<div style="width:{fill * 100:.0f}%;height:100%;background:{colour}"></div></div></div>'
     )
     st.markdown(html, unsafe_allow_html=True)
+
+
+def next_step_button(page: str, label: str, key: str) -> None:
+    """A primary button that takes the user to the next step."""
+    if st.button(label, type="primary", icon=":material/arrow_forward:", key=key):
+        st.switch_page(page)
