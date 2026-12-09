@@ -18,7 +18,7 @@ BSAN 750 final group project, Fall 2026.
 5. **Model & tune.** Train four models (LASSO logistic regression, random forest, XGBoost and a neural network) and tune each with cross-validation.
 6. **Evaluate.** The final exam. Each model meets postings it has never seen, and you choose a cutoff based on what a missed scam costs compared with a false alarm.
 7. **Interpret.** Find out which warning signs the model actually relies on, and whether they hold up when the data is resampled.
-8. **Check a posting.** Paste a posting or a recruiter message and get the verdict, the receipts and a plain-English explanation from the AI assistant. Gen Z mode is on by default; turn it off for the professional version.
+8. **Check a posting.** Paste a posting or a recruiter message and get the verdict, the receipts and a plain-English explanation from the AI assistant. Yes, in Gen Z wording, with a cat.
 
 ## Run it yourself
 
@@ -39,7 +39,7 @@ pytest
 
 1. Copy `.streamlit/secrets.toml.example` to `.streamlit/secrets.toml`.
 2. Add your OpenAI key as `OPENAI_API_KEY`. If you want a different model, set `OPENAI_MODEL` too.
-3. Restart the app. Step 8 should say "AI assistant: on".
+3. Restart the app. Step 8 now writes its explanation with AI.
 
 No key? Step 8 still works. It just writes the explanation without AI, from the same facts. On Streamlit Cloud, paste the same lines into the app's **Secrets** setting.
 
