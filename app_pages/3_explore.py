@@ -6,7 +6,7 @@ import streamlit as st
 from src import charts, explore, state, ui
 
 st.title("Step 3: Explore")
-ui.tagline("Time to snoop. What do scam postings have in common? 👀")
+ui.tagline("Time to snoop. What do scam postings have in common? 👀", cat="idle")
 df, target, positive = state.require_problem()
 
 

@@ -8,7 +8,7 @@ from src import cats, ui
 from src import charts, evaluate, models, state
 
 st.title("Step 6: Evaluate")
-ui.tagline("The final exam. No cheat sheets, no retakes. 📝")
+ui.tagline("The final exam. No cheat sheets, no retakes. 📝", cat="sweating")
 trained = state.require_trained()
 prepared = state.get_prepared()
 y_test = prepared.y_test

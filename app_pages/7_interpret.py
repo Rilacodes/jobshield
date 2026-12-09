@@ -6,7 +6,7 @@ from src import cats, ui
 from src import charts, interpret, models, state
 
 st.title("Step 7: Interpret")
-ui.tagline("Opening the black box. No magic, just math. 🔍")
+ui.tagline("Opening the black box. No magic, just math. 🔍", cat="company_future")
 trained = state.require_trained()
 prepared = state.get_prepared()
 chosen = state.get_chosen()
