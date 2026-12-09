@@ -3,6 +3,7 @@
 import pandas as pd
 import streamlit as st
 
+from src import cats
 from src import features, state
 from src.memory import release_memory
 
@@ -70,7 +71,7 @@ if submitted:
         group_duplicates=group_dups,
     )
     try:
-        with st.spinner("Splitting, then learning features from the training postings..."):
+        with cats.waiting("Splitting, then learning features from the training postings...", "hold_on"):
             state.set_prepared(features.prepare(df, target, positive, options))
             release_memory()  # keeps the app under Streamlit Cloud's 1 GB limit
     except ValueError as err:
@@ -79,7 +80,7 @@ if submitted:
 
 prepared = state.get_prepared()
 if prepared is None:
-    st.info("Choose the settings above, then click **Prepare data**.")
+    cats.blocked("Choose the settings above, then click **Prepare data**.", "idle")
     st.stop()
 
 # --- Results -----------------------------------------------------------------

@@ -4,7 +4,7 @@ from pathlib import Path
 
 import streamlit as st
 
-from src import assistant, check, state, ui
+from src import assistant, cats, check, state, ui
 
 st.title("Step 8: Check a posting")
 trained = state.require_trained()
@@ -12,7 +12,7 @@ prepared = state.get_prepared()
 df = state.get_data()
 chosen = state.get_chosen()
 if chosen is None or chosen["model"] not in trained:
-    st.info("Choose a model and a cutoff in **Step 6: Evaluate** first.")
+    cats.blocked("Choose a model and a cutoff in **Step 6: Evaluate** first.", "company_future")
     st.page_link("app_pages/6_evaluate.py", label="Go to Step 6: Evaluate", icon=":material/fact_check:")
     st.stop()
 model = trained[chosen["model"]].model
@@ -64,12 +64,14 @@ def _explain(kind: str, text: str, verdict, flags, similar) -> None:
     facts = assistant.build_facts(kind, text, verdict, flags, similar)
     if api_key:
         try:
-            with st.spinner("The AI assistant is writing an explanation..."):
-                st.markdown(assistant.explain(facts, api_key, assistant.get_model(st.secrets)))
+            with cats.waiting("The AI assistant is writing an explanation...", "got_this"):
+                written = assistant.explain(facts, api_key, assistant.get_model(st.secrets))
+            st.markdown(written)
             st.caption("Written by an AI model from the facts above. It can make mistakes.")
             return
         except Exception as err:
-            st.warning(f"The AI assistant couldn't respond ({type(err).__name__}). Showing a plain explanation.")
+            cats.blocked(f"The AI assistant couldn't respond ({type(err).__name__}). "
+                         "Showing a plain explanation.", "sweating")
     st.markdown(assistant.offline_explanation(kind, verdict, flags))
 
 
