@@ -69,7 +69,7 @@ with st.expander("Show as a table"):
                                 "± (SD)": st.column_config.NumberColumn(format="%.4f")})
 
 # --- 2. LASSO red flags ------------------------------------------------------
-st.header("2. Red flags with a direction (LASSO lassos the important ones 🤠)")
+st.header("2. Red flags with a direction (LASSO lassos the important ones)")
 lasso_name = "LASSO logistic regression"
 if lasso_name not in trained:
     st.info("Train LASSO logistic regression in step 5 to see which red flags push toward scam or real.")
