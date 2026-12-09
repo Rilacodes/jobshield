@@ -24,7 +24,9 @@ def _test_scores(_trained: dict, key: tuple) -> dict:
     return {name: evaluate.scam_probability(t.model, prepared.X_test) for name, t in _trained.items()}
 
 
-scores = _test_scores(trained, tuple((n, id(t.model)) for n, t in trained.items()))
+score_key = tuple((n, id(t.model)) for n, t in trained.items())
+with cats.first_time(f"test_scores::{score_key}", "Grading every model on the test postings... 📝", "sweating"):
+    scores = _test_scores(trained, score_key)
 order = [n for n in models.SPECS if n in scores] + [n for n in scores if n not in models.SPECS]
 
 # --- 1. Cutoff-free comparison -----------------------------------------------
