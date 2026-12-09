@@ -128,9 +128,10 @@ if mode == "Job posting":
         if not text.strip():
             st.error("Paste at least a title or a description.")
             st.stop()
-        verdict = check.check_posting(model, prepared, fields, chosen["cutoff"])
-        flags = check.red_flags(text + " " + str(fields.get("salary_range") or ""))
-        similar = check.similar_known(prepared, df, text)
+        with cats.waiting("Running the vibe check... 🔍", "human_bean"):
+            verdict = check.check_posting(model, prepared, fields, chosen["cutoff"])
+            flags = check.red_flags(text + " " + str(fields.get("salary_range") or ""))
+            similar = check.similar_known(prepared, df, text)
 
         st.divider()
         facts = (f"Trust score · scam probability {verdict.probability:.0%}. High risk at "
@@ -189,7 +190,8 @@ else:
         ui.result_card(big=str(n), out_of=f"/{total}", headline=headline, detail=detail,
                        colour=ui.RISK_COLOURS[tier], fill=n / total)
         _vibe_extras(tier)
-        similar = check.similar_known(prepared, df, text)
+        with cats.waiting("Comparing it with known scams... 🔍", "human_bean"):
+            similar = check.similar_known(prepared, df, text)
         _similar(similar)
         _flag_table(flags)
         _explain("Recruiter message", text, None, flags, similar)

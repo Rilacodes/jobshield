@@ -6,7 +6,7 @@ No Streamlit state here, so src/state.py and the pages can both use it.
 
 from __future__ import annotations
 
-from contextlib import contextmanager
+from contextlib import contextmanager, nullcontext
 from pathlib import Path
 
 import streamlit as st
@@ -40,6 +40,19 @@ def waiting(text: str, name: str, width: int = 150):
             yield
     finally:
         slot.empty()
+
+
+def first_time(key: str, text: str, name: str):
+    """Like waiting(), but only the first time this key is computed in a session.
+
+    For cached work: the first run is slow and gets a cat; later reruns return instantly,
+    so no cat flashes on and off.
+    """
+    seen = st.session_state.setdefault("_cats_seen", set())
+    if key in seen:
+        return nullcontext()
+    seen.add(key)
+    return waiting(text, name)
 
 
 def blocked(message: str, name: str) -> None:

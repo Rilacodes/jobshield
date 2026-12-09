@@ -3,7 +3,7 @@
 import pandas as pd
 import streamlit as st
 
-from src import charts, explore, state, ui
+from src import cats, charts, explore, state, ui
 
 st.title("Step 3: Explore")
 ui.tagline("Time to snoop. What do scam postings have in common? 👀", cat="idle")
@@ -15,12 +15,13 @@ def _prepared(data: pd.DataFrame) -> pd.DataFrame:
     return explore.add_derived(data)
 
 
-@st.cache_data(show_spinner="Sniffing postings for scam phrases...")
+@st.cache_data(show_spinner=False)
 def _phrases(data: pd.DataFrame, tgt: str, pos):
     return explore.phrase_table(data, tgt, pos)
 
 
-data = _prepared(df)
+with cats.first_time(f"explore_data::{id(df)}", "Snooping through all 17,880 postings for red flags...", "ready"):
+    data = _prepared(df)
 base = explore.overall_rate(data, target, positive)
 
 st.markdown(
@@ -94,7 +95,8 @@ else:
 
 # --- 3. The words in the posting -------------------------------------------
 st.header("The words in the posting: reading between the lines")
-phrases = _phrases(data, target, positive)
+with cats.first_time(f"explore_phrases::{id(df)}::{target}", "Sniffing postings for scam phrases... 👃", "grinding"):
+    phrases = _phrases(data, target, positive)
 if phrases.empty:
     st.info("No text columns (title, description, requirements, benefits) were found.")
 else:
