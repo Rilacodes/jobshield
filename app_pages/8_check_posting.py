@@ -24,14 +24,8 @@ st.markdown(
     f"cutoff from step 6 ({chosen['cutoff']:.2f}). Results are **risk indicators, not a verdict**; "
     "nothing you paste is saved."
 )
-st.caption("AI assistant: " + ("on" if api_key else
-           "off. Add the class OpenAI key to `.streamlit/secrets.toml` to turn it on "
-           "(see `.streamlit/secrets.toml.example`). A plain explanation is shown instead."))
-
-mode_col, vibe_col = st.columns([3, 1])
-mode = mode_col.radio("What are you checking?", ["Job posting", "Recruiter message"], horizontal=True)
-genz = vibe_col.toggle("Gen Z mode", value=True, help="Same result, more fun wording. Turn off for the "
-                       "professional version for career advisors.")
+mode = st.radio("What are you checking?", ["Job posting", "Recruiter message"], horizontal=True)
+genz = True  # Gen Z wording and cats are always on
 
 # The mascot under each result in Gen Z mode (shown only if the file is in the repo).
 ASSETS = Path(__file__).resolve().parent.parent / "assets"
