@@ -6,7 +6,9 @@ No Streamlit state here, so src/state.py and the pages can both use it.
 
 from __future__ import annotations
 
+import base64
 from contextlib import contextmanager, nullcontext
+from functools import lru_cache
 from pathlib import Path
 
 import streamlit as st
@@ -16,6 +18,27 @@ ASSETS = Path(__file__).resolve().parent.parent / "assets"
 
 def path(name: str) -> Path:
     return ASSETS / f"{name}.png"
+
+
+@lru_cache(maxsize=None)
+def _data_uri(name: str) -> str:
+    return "data:image/png;base64," + base64.b64encode(path(name).read_bytes()).decode()
+
+
+def centered_html(names: list[str], width: int = 160) -> str:
+    """HTML for one or more cats side by side, centered on the page."""
+    imgs = "".join(
+        f'<img src="{_data_uri(n)}" width="{width}" style="border-radius:8px;margin:0 6px">'
+        for n in names if path(n).exists()
+    )
+    return f'<div style="text-align:center;margin:8px 0">{imgs}</div>' if imgs else ""
+
+
+def show_centered(*names: str, width: int = 160) -> None:
+    """One or more cats, centered on the page."""
+    html = centered_html(list(names), width)
+    if html:
+        st.markdown(html, unsafe_allow_html=True)
 
 
 def show(name: str, width: int = 180) -> None:
@@ -33,10 +56,11 @@ def waiting(text: str, name: str, width: int = 150):
     the block: compute inside, show results after.
     """
     slot = st.empty()
-    if path(name).exists():
-        slot.image(str(path(name)), width=width)
+    html = centered_html([name], width)
+    if html:
+        slot.markdown(html, unsafe_allow_html=True)
     try:
-        with st.spinner(text):
+        with st.spinner(text):  # centered by the CSS in center_spinners()
             yield
     finally:
         slot.empty()
@@ -62,3 +86,12 @@ def blocked(message: str, name: str) -> None:
         show(name, 150)
     with msg:
         st.info(message)
+
+
+def center_spinners() -> None:
+    """Center every spinner's icon and text, so they sit under the centered cats."""
+    st.markdown(
+        "<style>[data-testid='stElementContainer']:has(> [data-testid='stSpinner'])"
+        " { align-self: center; }</style>",
+        unsafe_allow_html=True,
+    )

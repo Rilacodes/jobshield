@@ -5,10 +5,11 @@ Run with:  streamlit run app.py
 
 import streamlit as st
 
-from src import state, ui
+from src import cats, state, ui
 
 st.set_page_config(page_title="JobShield", page_icon=":material/shield:", layout="wide")
 state.init()
+cats.center_spinners()
 
 pages = [
     st.Page("app_pages/1_upload.py", title="1. Upload", icon=":material/upload:", default=True),
