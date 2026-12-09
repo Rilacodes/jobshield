@@ -3,18 +3,19 @@
 import pandas as pd
 import streamlit as st
 
-from src import cats
+from src import cats, ui
 from src import features, state
 from src.memory import release_memory
 
 st.title("Step 4: Prepare")
+ui.tagline("Models can't read, so we turn postings into numbers. No peeking at the test! 🙈")
 df, target, positive = state.require_problem()
 
 st.markdown(
     "Models can't read postings directly, so this step turns each posting into numbers. "
-    "**The order matters:** JobShield first sets aside a test set the models never see, then "
+    "**The order matters:** JobShield first locks away a test set the models never see (no spoilers), then "
     "learns every transformation (word list, scaling, categories) from the training postings only. "
-    "Otherwise information from the test set would leak in, and step 6 would overstate how well "
+    "Otherwise information from the test set would leak in (like peeking at the exam answers), and step 6 would overstate how well "
     "the model works on new postings."
 )
 
@@ -71,7 +72,7 @@ if submitted:
         group_duplicates=group_dups,
     )
     try:
-        with cats.waiting("Splitting, then learning features from the training postings...", "hold_on"):
+        with cats.waiting("Splitting first, learning features second. Hold on...", "hold_on"):
             state.set_prepared(features.prepare(df, target, positive, options))
             release_memory()  # keeps the app under Streamlit Cloud's 1 GB limit
     except ValueError as err:
@@ -80,12 +81,12 @@ if submitted:
 
 prepared = state.get_prepared()
 if prepared is None:
-    cats.blocked("Choose the settings above, then click **Prepare data**.", "idle")
+    cats.blocked("Pick your settings, then hit **Prepare data**. The cat is waiting.", "idle")
     st.stop()
 
 # --- Results -----------------------------------------------------------------
 st.divider()
-st.subheader("Training and test sets")
+st.subheader("Training and test sets (study guide vs. final exam)")
 c1, c2, c3 = st.columns(3)
 c1.metric("Training postings", f"{len(prepared.y_train):,}")
 c2.metric("Test postings", f"{len(prepared.y_test):,}")
@@ -117,7 +118,7 @@ else:
         "which can make test results look better than they will be on new postings."
     )
 
-st.subheader("Features")
+st.subheader("Features (what the models get to see)")
 groups = pd.DataFrame({"feature group": list(prepared.group_sizes),
                        "columns": list(prepared.group_sizes.values())})
 st.dataframe(groups, hide_index=True, width="stretch",
@@ -130,7 +131,7 @@ st.caption(
        if prepared.n_unlabeled_dropped else "")
 )
 
-st.subheader("No-leakage checklist")
+st.subheader("No-leakage checklist: watertight 💧")
 st.markdown(
     "- :material/check: Test set split off **before** any feature was learned\n"
     + ("- :material/check: Copies of the same posting kept on one side of every split\n"
@@ -170,5 +171,5 @@ with st.expander("Preview the features of a few training postings"):
     else:
         st.caption("Turn on Red flags and NLP signals to preview them.")
 
-st.success("Features are ready. Continue to step 5 to train models.", icon=":material/check:")
+st.success("Features are ready and leak-free. Off to step 5, where the models hit the gym.", icon=":material/check:")
 st.page_link("app_pages/5_model.py", label="Go to Step 5: Model & tune", icon=":material/arrow_forward:")

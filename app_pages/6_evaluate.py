@@ -4,17 +4,18 @@ import numpy as np
 import pandas as pd
 import streamlit as st
 
-from src import cats
+from src import cats, ui
 from src import charts, evaluate, models, state
 
 st.title("Step 6: Evaluate")
+ui.tagline("The final exam. No cheat sheets, no retakes. 📝")
 trained = state.require_trained()
 prepared = state.get_prepared()
 y_test = prepared.y_test
 
 st.markdown(
     f"Now each model meets the **{len(y_test):,} test postings** set aside in step 4, which no model "
-    "and no tuning step has seen. This is the honest preview of how JobShield will do on new postings."
+    "and no tuning step has seen. Moment of truth: this is the honest preview of how JobShield will do on new postings."
 )
 
 
@@ -52,7 +53,7 @@ roc = pd.concat([evaluate.roc_points(y_test, scores[n]).assign(model=n) for n in
 st.altair_chart(charts.roc_lines(roc, "model", order), width="stretch")
 st.caption(
     "Each curve shows the trade-off as the cutoff moves: further up means more scams caught, further "
-    "left means fewer real postings flagged. The dashed diagonal is guessing (AUC 0.5)."
+    "left means fewer real postings flagged. The dashed diagonal is a coin flip (AUC 0.5). Hug the top-left corner."
 )
 with st.expander("Show as a table, with what each score means"):
     st.dataframe(table, hide_index=True, width="stretch",
@@ -67,7 +68,7 @@ with st.expander("Show as a table, with what each score means"):
     )
 
 # --- 2. Choose a model and a cutoff by cost ------------------------------------
-st.header("2. Choose a model and a cutoff")
+st.header("2. Choose a model and a cutoff: where do we draw the line?")
 st.markdown(
     "To use a model, JobShield needs a **cutoff**: postings with a scam probability at or above it get "
     "flagged. A low cutoff catches more scams but flags more real jobs. The right cutoff depends on "
@@ -91,7 +92,7 @@ cost_fa = c3.number_input("Cost of flagging a real job ($)", min_value=1, max_va
 
 oof = state.get_oof(model_name)
 if oof is None:
-    with cats.waiting(f"Getting out-of-fold predictions for {model_name} on the training postings...", "human_bean"):
+    with cats.waiting(f"Brewing out-of-fold predictions for {model_name}... ☕", "human_bean"):
         oof = evaluate.out_of_fold_probability(trained[model_name].model, prepared.X_train, prepared.y_train,
                                                groups=prepared.train_groups)
     state.set_oof(model_name, oof)
@@ -110,7 +111,7 @@ st.caption("Total cost on the training postings (out-of-fold) at each cutoff. Ho
 state.set_chosen(model_name, cutoff, cost_missed, cost_fa)
 
 # --- 3. Test results at that cutoff ----------------------------------------
-st.header("3. Results on the test postings")
+st.header("3. Results on the test postings: the report card 📝")
 r = evaluate.at_cutoff(y_test, scores[model_name], cutoff)
 m1, m2, m3, m4 = st.columns(4)
 m1.metric("Scams caught (recall)", f"{r.recall:.1%}", help=f"{r.tp} of {r.tp + r.fn} test scams")
@@ -140,7 +141,7 @@ k3.metric("Cost if everything is flagged", f"${base['flag everything']:,.0f}")
 if total < min(base.values()):
     saved = min(base.values()) - total
     st.caption(f"On these {len(y_test):,} test postings the model saves ${saved:,.0f} compared with the "
-               "better of the two lazy policies, using your cost settings.")
+               "better of the two lazy policies, using your cost settings. Money talks.")
 
 cheers_pic, saved_msg = st.columns([1, 6], vertical_alignment="center")
 with cheers_pic:

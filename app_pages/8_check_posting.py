@@ -7,19 +7,20 @@ import streamlit as st
 from src import assistant, cats, check, state, ui
 
 st.title("Step 8: Check a posting")
+ui.tagline("The vibe check. Is this job real, or is it giving scam? 💅")
 trained = state.require_trained()
 prepared = state.get_prepared()
 df = state.get_data()
 chosen = state.get_chosen()
 if chosen is None or chosen["model"] not in trained:
-    cats.blocked("Choose a model and a cutoff in **Step 6: Evaluate** first.", "company_future")
+    cats.blocked("Almost there! Choose a model and a cutoff in **Step 6: Evaluate** first.", "company_future")
     st.page_link("app_pages/6_evaluate.py", label="Go to Step 6: Evaluate", icon=":material/fact_check:")
     st.stop()
 model = trained[chosen["model"]].model
 
 api_key = assistant.get_api_key(st.secrets)  # None when no key is configured (handled inside)
 st.markdown(
-    f"Paste a job posting or a message from a \"recruiter\". JobShield uses **{chosen['model']}** with the "
+    f"Got a posting that seems too good to be true? Paste it, or a message from a \"recruiter\". JobShield uses **{chosen['model']}** with the "
     f"cutoff from step 6 ({chosen['cutoff']:.2f}). Results are **risk indicators, not a verdict**; "
     "nothing you paste is saved."
 )
@@ -60,11 +61,11 @@ def _load_message() -> None:
 
 
 def _explain(kind: str, text: str, verdict, flags, similar) -> None:
-    st.subheader("Explanation")
+    st.subheader("Explanation, in plain English")
     facts = assistant.build_facts(kind, text, verdict, flags, similar)
     if api_key:
         try:
-            with cats.waiting("The AI assistant is writing an explanation...", "got_this"):
+            with cats.waiting("The AI assistant is cooking up an explanation...", "got_this"):
                 written = assistant.explain(facts, api_key, assistant.get_model(st.secrets))
             st.markdown(written)
             st.caption("Written by an AI model from the facts above. It can make mistakes.")
@@ -76,9 +77,9 @@ def _explain(kind: str, text: str, verdict, flags, similar) -> None:
 
 
 def _flag_table(flags: list[dict]) -> None:
-    st.subheader("Warning signs from FTC and BBB guidance")
+    st.subheader("Warning signs from FTC and BBB guidance 🚩")
     if not flags:
-        st.markdown(":material/check_circle: None of the common warning signs appear.")
+        st.markdown(":material/check_circle: None of the common warning signs appear. Clean record.")
     else:
         for f in flags:
             st.markdown(f":material/warning: **{f['warning sign']}.** {f['why it matters']}  \n"
@@ -143,7 +144,7 @@ if mode == "Job posting":
                        colour=ui.RISK_COLOURS[verdict.tier], fill=verdict.trust_score / 100)
         _vibe_extras(verdict.tier)
 
-        st.subheader("Why")
+        st.subheader("Why (the receipts 🧾)")
         r1, r2 = st.columns(2)
         with r1:
             st.markdown("**Raised the risk**")
@@ -193,7 +194,7 @@ else:
         _flag_table(flags)
         _explain("Recruiter message", text, None, flags, similar)
 
-with st.expander("What to do next, whatever the result"):
+with st.expander("What to do next, whatever the vibe"):
     st.markdown(
         "- Find the company's website yourself (not through links in the posting) and confirm the job there.\n"
         "- Never pay for a job, training or equipment, and never deposit a check and send money back.\n"
