@@ -1,34 +1,33 @@
-# JobShield
+# JobShield 🛡️
 
-An ML toolbox that helps career advisors spot job-posting scams. JobShield scores postings for scam risk, explains why in plain language, and walks a non-expert through the full modeling workflow behind the score.
+Is this job real? JobShield helps career advisors (and anyone job hunting) catch fake job postings before someone sends a scammer their bank details.
 
-**Live app: https://isthisjobreal.streamlit.app/** (free hosting; if it's asleep, click the wake-up button and wait about 30 seconds).
+Paste in a posting and you get a trust score out of 100, the reasons behind it, and the scam warning signs it matches. The app also walks you through how we built the model, one step at a time, so you don't need a stats degree to follow along.
 
-BSAN 750 Final Group Project, Fall 2026.
+**Try it: https://isthisjobreal.streamlit.app/**
+It's on free hosting, so if it's asleep, click the wake-up button and give it about 30 seconds.
 
-## The 8 steps
+BSAN 750 final group project, Fall 2026.
 
-| # | Step | Status |
-|---|---|---|
-| 1 | Upload | Working: upload a CSV or load the EMSCAD sample; preview, missing values, column types, class balance, ID-column check |
-| 2 | Define problem | Working: choose the target and which value means scam; class balance; shows why a do-nothing model scores high accuracy but catches no scams |
-| 3 | Explore | Working: red flags, scam rate by category, scam phrases in posting text, description length (each with a chart and a table view) |
-| 4 | Prepare | Working: stratified train/test split first, then one scikit-learn pipeline (red flags + NLP signals, category dummies, TF-IDF words) fit on training postings only; no-leakage checklist |
-| 5 | Model & tune | Working: LASSO logistic regression, random forest, gradient boosting (XGBoost) and a neural network, each tuned by stratified k-fold CV (AUC) on training postings only; comparison chart, tuning curve, features LASSO keeps |
-| 6 | Evaluate | Working: one-time test-set check (AUC, PR AUC, log loss, ROC curves, CV-vs-test overfitting check); cutoff chosen by cost from out-of-fold training predictions; recall, precision, F1, confusion matrix and cost on the test set; optional stress-test upload |
-| 7 | Interpret | Working: permutation importance for any model (AUC drop when each piece of information is scrambled), LASSO red flags with direction ranked by standardized effect, and bootstrap stability (cluster bootstrap) |
-| 8 | Check a posting | Working: paste a posting (or try a sample) for a 0-100 trust score, Low/Medium/High risk tier at the step 6 cutoff, the reasons that moved this posting's score, FTC/BBB warning signs, the most similar known scam, and a plain-language explanation (AI when the OpenAI key is set). Recruiter-message mode checks warning signs without a model score |
+## What each step does
 
-## Run it on your computer
+1. **Upload.** Load the EMSCAD sample (17,880 real postings) or your own CSV, and get a quick look at what's inside.
+2. **Define problem.** Pick what counts as a scam. Only about 5% of postings are fake, so a model that says "real" every time looks 95% accurate and catches zero scams. This step shows why that's a trap.
+3. **Explore.** See how fake postings differ before any model gets involved: missing logos, missing company profiles, suspicious phrases, length.
+4. **Prepare.** Lock away a test set first, then turn postings into features: red flags, categories and the words themselves. Nothing is learned from the test set, so there's no cheating.
+5. **Model & tune.** Train four models (LASSO logistic regression, random forest, XGBoost and a neural network) and tune each with cross-validation.
+6. **Evaluate.** The final exam. Each model meets postings it has never seen, and you choose a cutoff based on what a missed scam costs compared with a false alarm.
+7. **Interpret.** Find out which warning signs the model actually relies on, and whether they hold up when the data is resampled.
+8. **Check a posting.** Paste a posting or a recruiter message and get the verdict, the receipts and a plain-English explanation from the AI assistant. Gen Z mode is on by default; turn it off for the professional version.
 
-Needs Python 3.10 or newer.
+## Run it yourself
+
+You'll need Python 3.10 or newer. The EMSCAD sample comes with the repo, so there's nothing extra to download.
 
 ```bash
 pip install -r requirements.txt
 streamlit run app.py
 ```
-
-The app opens in your browser. To use the EMSCAD sample, put `fake_job_postings.csv` in `data/` (see `data/README.md`).
 
 To run the tests:
 
@@ -36,44 +35,43 @@ To run the tests:
 pytest
 ```
 
-## Project layout
-
-```
-app.py            starts the app and lists the 8 steps in the sidebar
-app_pages/        one file per step (1_upload.py ... 8_check_posting.py)
-src/state.py      how steps share data: always read and write through these helpers
-src/data.py       loading and summarizing data (no Streamlit, so it is testable)
-src/ui.py         shared page pieces
-src/charts.py     shared chart style (use it so all charts match)
-src/features.py   the feature pipeline; step 8 reuses it to score a pasted posting
-src/models.py     model specs, plain-language knob explanations, CV tuning
-src/evaluate.py   test metrics, cost curves, cutoff choice
-src/interpret.py  permutation importance, LASSO effects, bootstrap
-src/check.py      scoring one posting, its reasons, warning-sign rules, similar known scams
-src/assistant.py  the AI explanation (OpenAI) with a plain fallback when no key is set
-tests/            automated checks
-data/             local data files (not on GitHub)
-```
-
-## Working as a team
-
-1. Clone the repo, then make your own branch: `yourname/step-5-models`.
-2. Edit only the files for your step (plus `src/` helpers you add). One file per step keeps merges clean.
-3. Share data between steps through `src/state.py`. Add new keys there, not in a page.
-4. Run `pytest` and click through the app before you push.
-5. Push your branch and open a pull request. The leader reviews and merges into `main`.
-6. After a merge, everyone runs `git pull origin main`.
-
-**Never commit secrets.** The OpenAI key goes in `.streamlit/secrets.toml` (copy `.streamlit/secrets.toml.example`). That file is in `.gitignore`.
-
 ## Turning on the AI assistant (step 8)
 
 1. Copy `.streamlit/secrets.toml.example` to `.streamlit/secrets.toml`.
-2. Paste the class OpenAI key as `OPENAI_API_KEY`. If the instructor names a model, set `OPENAI_MODEL` too.
-3. Restart the app. Step 8 says "AI assistant: on".
+2. Add your OpenAI key as `OPENAI_API_KEY`. If you want a different model, set `OPENAI_MODEL` too.
+3. Restart the app. Step 8 should say "AI assistant: on".
 
-Without a key, step 8 still works and shows a plain explanation built from the same facts. When deploying to Streamlit Community Cloud, paste the same lines into the app's **Secrets** setting instead.
+No key? Step 8 still works. It just writes the explanation without AI, from the same facts. On Streamlit Cloud, paste the same lines into the app's **Secrets** setting.
+
+**Please don't commit the key.** `secrets.toml` is already in `.gitignore` for exactly this reason.
+
+## Where things live
+
+```
+app.py            starts the app and builds the sidebar
+app_pages/        one file per step (1_upload.py ... 8_check_posting.py)
+src/state.py      how the steps pass data to each other
+src/data.py       loading and summarizing data
+src/features.py   turns postings into features (step 8 reuses it)
+src/models.py     the four models and their tuning
+src/evaluate.py   test scores and choosing the cutoff
+src/interpret.py  which features matter
+src/check.py      scoring a single posting and spotting warning signs
+src/assistant.py  the AI explanation, with a fallback when there's no key
+src/ui.py         shared page pieces (and the Gen Z wording)
+src/cats.py       the cats. Every wait gets one.
+tests/            automated checks
+```
+
+## Working on it as a team
+
+1. Make your own branch, like `yourname/step-5-models`. Never work on `main`.
+2. Stick to the files for your step so merges stay painless.
+3. Pass data between steps through `src/state.py`, not straight from one page to another.
+4. Run `pytest` and click through the app before you push.
+5. Open a pull request. The leader reviews and merges it.
+6. After a merge, everyone runs `git pull origin main`.
 
 ## Data
 
-EMSCAD: Vidros, Kolias, Kambourakis & Akoglu (2017), *Future Internet* 9(1), 6. Details in `data/README.md`.
+EMSCAD: Vidros, Kolias, Kambourakis & Akoglu (2017), *Future Internet* 9(1), 6. More in `data/README.md`.
