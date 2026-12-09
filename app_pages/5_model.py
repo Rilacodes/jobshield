@@ -81,9 +81,9 @@ if len(table) > 1:
             "variation, so treat the top models as close. Step 6 compares them on the untouched test set."
         )
     st.altair_chart(charts.score_dots(table, "model", "CV AUC", "± (SD across folds)"),
-                    use_container_width=True)
+                    width="stretch")
 with st.expander("Show as a table"):
-    st.dataframe(table, hide_index=True, use_container_width=True,
+    st.dataframe(table, hide_index=True, width="stretch",
                  column_config={"CV AUC": st.column_config.NumberColumn(format="%.4f"),
                                 "± (SD across folds)": st.column_config.NumberColumn(format="%.4f"),
                                 "tuning time (s)": st.column_config.NumberColumn(format="%.0f")})
@@ -102,7 +102,7 @@ for name in [n for n in models.SPECS if n in trained]:
             curve = t.cv_results.assign(C=t.cv_results["C"].astype(float)).sort_values("C")
             st.altair_chart(charts.tuning_curve(curve, "C", "CV AUC", "± (SD across folds)",
                                                 log_x=True, param_title="C (log scale): larger = weaker penalty"),
-                            use_container_width=True)
+                            width="stretch")
             path = st.session_state.get("lasso_path")
             if path is not None and len(path):
                 kept = path.set_index("C")["features kept"]
@@ -114,7 +114,7 @@ for name in [n for n in models.SPECS if n in trained]:
                 )
         st.dataframe(
             t.cv_results.drop(columns=[c for c in spec.knobs if c in t.cv_results.columns]),
-            hide_index=True, use_container_width=True,
+            hide_index=True, width="stretch",
             column_config={"CV AUC": st.column_config.NumberColumn(format="%.4f"),
                            "± (SD across folds)": st.column_config.NumberColumn(format="%.4f"),
                            "seconds per fit": st.column_config.NumberColumn(format="%.1f"),

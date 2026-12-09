@@ -48,13 +48,13 @@ else:
     )
 
 roc = pd.concat([evaluate.roc_points(y_test, scores[n]).assign(model=n) for n in order], ignore_index=True)
-st.altair_chart(charts.roc_lines(roc, "model", order), use_container_width=True)
+st.altair_chart(charts.roc_lines(roc, "model", order), width="stretch")
 st.caption(
     "Each curve shows the trade-off as the cutoff moves: further up means more scams caught, further "
     "left means fewer real postings flagged. The dashed diagonal is guessing (AUC 0.5)."
 )
 with st.expander("Show as a table, with what each score means"):
-    st.dataframe(table, hide_index=True, use_container_width=True,
+    st.dataframe(table, hide_index=True, width="stretch",
                  column_config={c: st.column_config.NumberColumn(format="%.4f")
                                 for c in table.columns if c != "model"})
     st.markdown(
@@ -104,7 +104,7 @@ st.markdown(
 curve = evaluate.cost_curve(prepared.y_train, oof, cost_missed, cost_fa)
 override = st.toggle("Set the cutoff myself", value=False)
 cutoff = st.slider("Cutoff", 0.01, 0.99, suggested, 0.01) if override else suggested
-st.altair_chart(charts.cost_by_cutoff(curve, cutoff), use_container_width=True)
+st.altair_chart(charts.cost_by_cutoff(curve, cutoff), width="stretch")
 st.caption("Total cost on the training postings (out-of-fold) at each cutoff. Hover for scams caught and flags.")
 state.set_chosen(model_name, cutoff, cost_missed, cost_fa)
 
@@ -126,7 +126,7 @@ cm = pd.DataFrame(
     {"Flagged as scam": [r.tp, r.fp], "Passed as real": [r.fn, r.tn]},
     index=["Actually a scam", "Actually real"],
 )
-st.dataframe(cm, use_container_width=True,
+st.dataframe(cm, width="stretch",
              column_config={c: st.column_config.NumberColumn(format="localized") for c in cm.columns})
 st.caption("Confusion matrix. Top-left: scams caught. Top-right: scams missed. Bottom-left: false alarms.")
 

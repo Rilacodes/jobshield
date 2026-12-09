@@ -276,8 +276,9 @@ def test_step8_checks_the_suspicious_sample(monkeypatch):
     next(b for b in at.button if b.label == "Try a suspicious sample").click().run(timeout=60)
     next(b for b in at.button if b.label == "Check this posting").click().run(timeout=120)
     assert not at.exception
-    labels = {m.label for m in at.metric}
-    assert {"Trust score", "Scam probability"} <= labels
+    card = next(m.value for m in at.markdown if "/100" in m.value)  # the coloured result card
+    assert "Trust score" in card and "scam probability" in card
+    assert any(tier in card for tier in ("High risk", "Medium risk", "Low risk"))
     assert [s.value for s in at.subheader][:3] == ["Why", "Warning signs from FTC and BBB guidance", "Explanation"]
     assert any("risk indicators, not a verdict" in m.value for m in at.markdown)
 

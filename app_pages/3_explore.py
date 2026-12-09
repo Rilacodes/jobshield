@@ -44,13 +44,13 @@ else:
     )
     st.altair_chart(
         charts.rate_bars(flags, "red flag", "scam rate with flag", base, count="postings with flag"),
-        use_container_width=True,
+        width="stretch",
     )
     with st.expander("Show as a table"):
         st.dataframe(
             flags,
             hide_index=True,
-            use_container_width=True,
+            width="stretch",
             column_config={
                 "postings with flag": st.column_config.NumberColumn(format="%d"),
                 "scam rate with flag": st.column_config.NumberColumn(format="percent"),
@@ -83,11 +83,11 @@ else:
         )
         st.altair_chart(
             charts.rate_bars(by_cat, "category", "scam rate", base, count="postings"),
-            use_container_width=True,
+            width="stretch",
         )
         with st.expander("Show as a table"):
             st.dataframe(
-                by_cat, hide_index=True, use_container_width=True,
+                by_cat, hide_index=True, width="stretch",
                 column_config={"scam rate": st.column_config.NumberColumn(format="percent")},
             )
 
@@ -106,7 +106,7 @@ else:
     )
     st.altair_chart(
         charts.rate_bars(phrases, "phrase", "scam rate", base, count="postings with phrase"),
-        use_container_width=True,
+        width="stretch",
     )
     weak = phrases[phrases["scam rate"] <= base]
     if not weak.empty:
@@ -117,7 +117,7 @@ else:
         )
     with st.expander("Show as a table"):
         st.dataframe(
-            phrases, hide_index=True, use_container_width=True,
+            phrases, hide_index=True, width="stretch",
             column_config={
                 "in scam postings": st.column_config.NumberColumn(format="percent"),
                 "in real postings": st.column_config.NumberColumn(format="percent"),

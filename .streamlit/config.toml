@@ -1,0 +1,6 @@
+# Look and feel. The primary colour matches the blue used in every chart (src/charts.py),
+# so buttons and highlights read as "brand", and red stays reserved for scams.
+[theme]
+primaryColor = "#2a78d6"
+baseRadius = "medium"
+showWidgetBorder = true

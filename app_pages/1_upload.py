@@ -5,6 +5,14 @@ import streamlit as st
 from src import data, state
 
 st.title("Step 1: Upload data")
+st.markdown("##### Is this job real? JobShield scores job postings for scam risk and explains why, "
+            "so career advisors can screen postings without being machine learning experts.")
+k1, k2, k3 = st.columns(3)
+k1.metric("Job-scam reports to the FTC, 2024", "105,000+", border=True)
+k2.metric("Reported losses, 2024", "$513M+", border=True)
+k3.metric("Median loss per victim, Q4 2025", "$2,000", border=True)
+st.caption("Sources: FTC Consumer Sentinel; median loss from KJRH, citing FTC data.")
+st.divider()
 st.markdown(
     "Load a table of job postings, one row per posting. Use your own CSV, or the "
     "**EMSCAD** sample: 17,880 real postings from 2012–2014, 866 of them labeled as scams "
@@ -52,7 +60,7 @@ c2.metric("Columns", f"{summary.n_cols:,}")
 c3.metric("Missing cells", f"{summary.missing_cells:,}")
 c3.caption(f"{summary.missing_share:.1%} of all cells")
 
-st.dataframe(df.head(20), use_container_width=True)
+st.dataframe(df.head(20), width="stretch")
 
 if summary.class_balance is not None:
     st.markdown(f"**Target column `{data.TARGET_COLUMN}` found.** Share of each class:")
@@ -78,10 +86,10 @@ with left:
     if summary.missing_by_column.empty:
         st.caption("No missing values.")
     else:
-        st.dataframe(summary.missing_by_column, hide_index=True, use_container_width=True)
+        st.dataframe(summary.missing_by_column, hide_index=True, width="stretch")
 with right:
     st.markdown("**Column types**")
-    st.dataframe(summary.column_types, hide_index=True, use_container_width=True)
+    st.dataframe(summary.column_types, hide_index=True, width="stretch")
 
 if st.button("Clear data and start over"):
     state.clear_data()

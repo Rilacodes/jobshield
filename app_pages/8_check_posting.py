@@ -2,7 +2,7 @@
 
 import streamlit as st
 
-from src import assistant, check, state
+from src import assistant, check, state, ui
 
 st.title("Step 8: Check a posting")
 trained = state.require_trained()
@@ -113,15 +113,12 @@ if mode == "Job posting":
         similar = check.similar_known(prepared, df, text)
 
         st.divider()
-        colour = {"High risk": "red", "Medium risk": "orange", "Low risk": "green"}[verdict.tier]
-        icon = {"High risk": ":material/gpp_bad:", "Medium risk": ":material/gpp_maybe:",
-                "Low risk": ":material/verified_user:"}[verdict.tier]
-        m1, m2, m3 = st.columns(3)
-        m1.metric("Trust score", f"{verdict.trust_score}/100", help="100 minus the scam probability, in %.")
-        m2.markdown(f"**Risk tier**\n\n:{colour}-badge[{icon} {verdict.tier}]")
-        m3.metric("Scam probability", f"{verdict.probability:.0%}",
-                  help=f"High risk at or above the step 6 cutoff ({verdict.cutoff:.0%}); "
-                       f"Medium from half of it ({verdict.cutoff / 2:.0%}).")
+        ui.result_card(
+            big=str(verdict.trust_score), out_of="/100", headline=verdict.tier,
+            detail=(f"Trust score · scam probability {verdict.probability:.0%}. High risk at "
+                    f"{verdict.cutoff:.0%} or more (the step 6 cutoff), Medium from {verdict.cutoff / 2:.0%}."),
+            colour=ui.RISK_COLOURS[verdict.tier], fill=verdict.trust_score / 100,
+        )
 
         st.subheader("Why")
         r1, r2 = st.columns(2)
@@ -157,9 +154,13 @@ else:
             icon=":material/info:",
         )
         flags = check.red_flags(text)
-        n = len(flags)
-        level = "red" if n >= 3 else "orange" if n >= 1 else "green"
-        st.markdown(f"**Warning signs found:** :{level}-badge[{n} of {len(check.RED_FLAG_RULES)}]")
+        n, total = len(flags), len(check.RED_FLAG_RULES)
+        tier = "High risk" if n >= 3 else "Medium risk" if n >= 1 else "Low risk"
+        ui.result_card(
+            big=str(n), out_of=f"/{total}", headline=f"{tier} message",
+            detail="Warning signs from FTC and BBB guidance found in this message.",
+            colour=ui.RISK_COLOURS[tier], fill=n / total,
+        )
         similar = check.similar_known(prepared, df, text)
         _similar(similar)
         _flag_table(flags)
