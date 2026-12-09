@@ -33,8 +33,7 @@ st.markdown(
 key = f"perm::{model_name}::{id(model)}"
 if key not in st.session_state:
     grind = st.empty()
-    with grind:
-        cats.show("grinding", 150)
+    grind.markdown(cats.centered_html(["grinding"], 150), unsafe_allow_html=True)
     bar = st.progress(0.0, text="Scrambling each piece of information (scrambled, not stirred)...")
     groups = interpret.feature_groups(prepared)
     st.session_state[key] = interpret.permutation_importance(
@@ -116,8 +115,7 @@ else:
     bkey = f"boot::{id(lasso)}::{n_boot}"
     if run:
         grind = st.empty()
-        with grind:
-            cats.show("grinding", 150)
+        grind.markdown(cats.centered_html(["grinding"], 150), unsafe_allow_html=True)
         bar = st.progress(0.0, text="Refitting LASSO on resamples, again and again...")
         st.session_state[bkey] = interpret.bootstrap_lasso(
             prepared.X_train, prepared.y_train, float(trained[lasso_name].best_params["C"]),

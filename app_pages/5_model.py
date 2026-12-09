@@ -45,11 +45,7 @@ if go:
         st.stop()
     results = dict(state.get_trained())
     with st.status("Training models... they're lifting 🏋️", expanded=True) as status:
-        pic1, pic2, _ = st.columns([1, 1, 3])
-        with pic1:
-            cats.show("training", 150)
-        with pic2:
-            cats.show("coffee_stack", 150)
+        cats.show_centered("training", "coffee_stack", width=150)
         for name in chosen:
             n_settings = 1
             for values in models.SPECS[name].grids[mode].values():
