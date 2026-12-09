@@ -83,3 +83,11 @@ def test_committed_sample_is_available():
     # The compressed EMSCAD copy ships with the repo, so the deployed app always has the sample.
     assert data.SAMPLE_PATH_GZ.is_file()
     assert data.sample_available()
+
+
+def test_read_csv_bytes_handles_latin1_and_semicolons():
+    raw = "name;salary\nCafé clerk;3,50\nRésumé writer;4,25\n".encode("latin-1")
+    df = data.read_csv_bytes(raw)
+    assert list(df.columns) == ["name", "salary"]
+    assert df["name"].iloc[0] == "Café clerk"
+    assert df["salary"].tolist() == [3.5, 4.25]

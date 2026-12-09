@@ -21,19 +21,11 @@ SAMPLE_PATH_GZ = DATA_DIR / (SAMPLE_FILENAME + ".gz")
 TARGET_COLUMN = "fraudulent"
 
 
-def _decode(raw: bytes) -> str:
-    """Decode bytes as UTF-8 (with or without BOM), falling back to Latin-1."""
-    for encoding in ("utf-8-sig", "latin-1"):
-        try:
-            return raw.decode(encoding)
-        except UnicodeDecodeError:
-            continue
-    raise ValueError("Could not decode the file as text.")
-
-
 def _sniff_separator(text: str) -> str:
     """Guess the column separator from the first lines of the file."""
-    sample = "\n".join(text.splitlines()[:20])
+    # Only look at the start of the file: splitting the whole file into lines
+    # used several hundred MB of memory on the 50 MB EMSCAD sample.
+    sample = "\n".join(text[:65536].splitlines()[:20])
     try:
         return csv.Sniffer().sniff(sample, delimiters=",;\t|").delimiter
     except csv.Error:
@@ -48,10 +40,20 @@ def read_csv_bytes(raw: bytes) -> pd.DataFrame:
     """
     if not raw or not raw.strip():
         raise ValueError("The file is empty.")
-    text = _decode(raw)
-    sep = _sniff_separator(text)
+    # Guess the separator from the start of the file only, then let pandas read the bytes
+    # directly. Decoding the whole file into one big string first kept several copies of it
+    # in memory at once, which is risky on Streamlit Cloud's 1 GB limit.
+    sep = _sniff_separator(raw[:65536].decode("utf-8", errors="ignore"))
     decimal = "," if sep == ";" else "."
-    df = pd.read_csv(io.StringIO(text), sep=sep, decimal=decimal)
+    df = None
+    for encoding in ("utf-8-sig", "latin-1"):
+        try:
+            df = pd.read_csv(io.BytesIO(raw), sep=sep, decimal=decimal, encoding=encoding)
+            break
+        except UnicodeDecodeError:
+            continue
+    if df is None:
+        raise ValueError("Could not decode the file as text.")
     if df.shape[1] == 0:
         raise ValueError("No columns were found in the file.")
     return df
