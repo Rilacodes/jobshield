@@ -96,7 +96,7 @@ split = pd.DataFrame({
     "scams": [int(prepared.y_train.sum()), int(prepared.y_test.sum())],
 })
 split["share that are scams"] = split["scams"] / split["postings"]
-st.dataframe(split, hide_index=True, use_container_width=True,
+st.dataframe(split, hide_index=True, width="stretch",
              column_config={"postings": st.column_config.NumberColumn(format="localized"),
                             "scams": st.column_config.NumberColumn(format="localized"),
                             "share that are scams": st.column_config.NumberColumn(format="percent")})
@@ -119,7 +119,7 @@ else:
 st.subheader("Features")
 groups = pd.DataFrame({"feature group": list(prepared.group_sizes),
                        "columns": list(prepared.group_sizes.values())})
-st.dataframe(groups, hide_index=True, use_container_width=True,
+st.dataframe(groups, hide_index=True, width="stretch",
              column_config={"columns": st.column_config.NumberColumn(format="localized")})
 left_out = ", ".join(f"`{c}`" for c in prepared.dropped)
 st.caption(
@@ -147,7 +147,7 @@ if prepared.options.use_signals:
     nlp = ["pressure words per 100 words", "exclamation marks per 100 words",
            "share of capital letters", "text length (log words)"]
     means = features.signal_means_by_class(prepared, nlp)
-    st.dataframe(means, hide_index=True, use_container_width=True,
+    st.dataframe(means, hide_index=True, width="stretch",
                  column_config={"scam postings": st.column_config.NumberColumn(format="%.3f"),
                                 "real postings": st.column_config.NumberColumn(format="%.3f")})
     st.caption(
@@ -164,7 +164,7 @@ with st.expander("Preview the features of a few training postings"):
     if signal_idx:
         preview = pd.DataFrame(prepared.X_train[:5][:, signal_idx].toarray(),
                                columns=[prepared.feature_names[i] for i in signal_idx])
-        st.dataframe(preview.round(2), use_container_width=True)
+        st.dataframe(preview.round(2), width="stretch")
         st.caption("Scaled values: 0 is average for the training set, +1 is one standard deviation above.")
     else:
         st.caption("Turn on Red flags and NLP signals to preview them.")

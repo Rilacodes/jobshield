@@ -22,10 +22,11 @@ pages = [
 ]
 
 with st.sidebar:
-    st.markdown("## JobShield")
-    st.caption("Spot job-posting scams with machine learning")
+    st.markdown("## :material/shield: JobShield")
+    st.caption("Is this job real? Spot job-posting scams with machine learning.")
 
 nav = st.navigation(pages)
 nav.run()
 # After the page runs, so the sidebar reflects data the page just loaded.
 ui.data_status()
+ui.workflow_progress()

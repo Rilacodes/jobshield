@@ -51,7 +51,7 @@ st.markdown(msg)
 st.altair_chart(
     charts.value_bars(top.assign(**{"AUC drop": top["AUC drop"].clip(lower=0)}), "information", "AUC drop",
                       "Drop in test AUC when scrambled", fmt=".3f"),
-    use_container_width=True,
+    width="stretch",
 )
 st.caption(
     "Single red flags show small drops partly because related information overlaps: scramble the logo "
@@ -59,7 +59,7 @@ st.caption(
     "features share the credit."
 )
 with st.expander("Show as a table"):
-    st.dataframe(imp, hide_index=True, use_container_width=True,
+    st.dataframe(imp, hide_index=True, width="stretch",
                  column_config={"AUC drop": st.column_config.NumberColumn(format="%.4f"),
                                 "± (SD)": st.column_config.NumberColumn(format="%.4f")})
 
@@ -86,11 +86,11 @@ else:
     with left:
         st.markdown("**Pushes toward scam**")
         st.dataframe(shown[shown["effect"] > 0].head(12)[["feature", "kind", "effect"]],
-                     hide_index=True, use_container_width=True, column_config=cfg)
+                     hide_index=True, width="stretch", column_config=cfg)
     with right:
         st.markdown("**Pushes toward real**")
         st.dataframe(shown[shown["effect"] < 0].head(12)[["feature", "kind", "effect"]],
-                     hide_index=True, use_container_width=True, column_config=cfg)
+                     hide_index=True, width="stretch", column_config=cfg)
     st.caption(
         "Words like a company's name can rank high when that company posted many scams: the model learns "
         "the template, not a general rule. Red flags such as a missing company profile generalize better."
@@ -127,7 +127,7 @@ else:
         bshown = boot[boot["kind"].isin(kinds)].head(25)
         st.dataframe(
             bshown[["feature", "kind", "selected in", "mean effect", "5th pct", "95th pct", "pushes toward"]],
-            hide_index=True, use_container_width=True,
+            hide_index=True, width="stretch",
             column_config={
                 "selected in": st.column_config.ProgressColumn(format="percent", min_value=0, max_value=1),
                 "mean effect": st.column_config.NumberColumn(format="%+.2f"),
