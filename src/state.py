@@ -10,6 +10,8 @@ from __future__ import annotations
 import pandas as pd
 import streamlit as st
 
+from src import cats
+
 # Keys in st.session_state
 DATA = "data"                # the working DataFrame (raw, as loaded in step 1)
 DATA_SOURCE = "data_source"  # short label: file name or "EMSCAD sample"
@@ -128,7 +130,7 @@ def require_trained() -> dict:
     require_prepared()
     trained = get_trained()
     if not trained:
-        st.info("Train at least one model in **Step 5: Model & tune** first.")
+        cats.blocked("Train at least one model in **Step 5: Model & tune** first.", "company_future")
         st.page_link("app_pages/5_model.py", label="Go to Step 5: Model & tune", icon=":material/model_training:")
         st.stop()
     return trained
@@ -143,7 +145,7 @@ def require_prepared():
     require_problem()
     prepared = get_prepared()
     if prepared is None:
-        st.info("Prepare the features in **Step 4: Prepare** first.")
+        cats.blocked("Prepare the features in **Step 4: Prepare** first.", "floor")
         st.page_link("app_pages/4_prepare.py", label="Go to Step 4: Prepare", icon=":material/tune:")
         st.stop()
     return prepared
@@ -157,7 +159,7 @@ def require_problem() -> tuple[pd.DataFrame, str, object]:
     df = require_data()
     target = get_target()
     if target is None or target not in df.columns:
-        st.info("Choose what to predict in **Step 2: Define problem** first.")
+        cats.blocked("Choose what to predict in **Step 2: Define problem** first.", "sleepy")
         st.page_link("app_pages/2_define_problem.py", label="Go to Step 2: Define problem", icon=":material/flag:")
         st.stop()
     return df, target, get_positive()
@@ -167,7 +169,7 @@ def require_data() -> pd.DataFrame:
     """Use at the top of steps 2-8: stops the page with a hint if step 1 is not done."""
     df = get_data()
     if df is None:
-        st.info("Load data in **Step 1: Upload** first.")
+        cats.blocked("Load data in **Step 1: Upload** first.", "missing")
         st.page_link("app_pages/1_upload.py", label="Go to Step 1: Upload", icon=":material/upload:")
         st.stop()
     return df

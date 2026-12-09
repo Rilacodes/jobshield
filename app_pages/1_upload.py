@@ -4,6 +4,7 @@ from pathlib import Path
 
 import streamlit as st
 
+from src import cats
 from src import data, state
 
 st.title("Step 1: Upload data")
@@ -35,7 +36,7 @@ source = st.radio(
 if source == "Use the EMSCAD sample":
     if data.sample_available():
         if st.button("Load the EMSCAD sample", type="primary"):
-            with st.spinner("Loading 17,880 postings..."):
+            with cats.waiting("Loading 17,880 postings...", "ready"):
                 state.set_data(data.load_sample(), "EMSCAD sample")
     else:
         st.warning(

@@ -2,6 +2,7 @@
 
 import streamlit as st
 
+from src import cats
 from src import charts, interpret, models, state
 
 st.title("Step 7: Interpret")
@@ -30,12 +31,16 @@ st.markdown(
 )
 key = f"perm::{model_name}::{id(model)}"
 if key not in st.session_state:
+    grind = st.empty()
+    with grind:
+        cats.show("grinding", 150)
     bar = st.progress(0.0, text="Scrambling each piece of information...")
     groups = interpret.feature_groups(prepared)
     st.session_state[key] = interpret.permutation_importance(
         model, prepared.X_test, prepared.y_test, groups, n_repeats=3,
         progress=lambda f: bar.progress(f, text=f"Scrambling each piece of information... {f:.0%}"))
     bar.empty()
+    grind.empty()
 imp = st.session_state[key]
 top = imp.head(15).copy()
 words_row = imp[imp["kind"] == "words"]
@@ -109,12 +114,16 @@ else:
     run = c2.button("Run the bootstrap", type="primary")
     bkey = f"boot::{id(lasso)}::{n_boot}"
     if run:
+        grind = st.empty()
+        with grind:
+            cats.show("grinding", 150)
         bar = st.progress(0.0, text="Refitting LASSO on resamples...")
         st.session_state[bkey] = interpret.bootstrap_lasso(
             prepared.X_train, prepared.y_train, float(trained[lasso_name].best_params["C"]),
             prepared.feature_names, n_boot=n_boot, groups=prepared.train_groups,
             progress=lambda f: bar.progress(f, text=f"Refitting LASSO on resamples... {f:.0%}"))
         bar.empty()
+        grind.empty()
     boot = st.session_state.get(bkey)
     if boot is None:
         st.caption("Click **Run the bootstrap** to measure stability.")

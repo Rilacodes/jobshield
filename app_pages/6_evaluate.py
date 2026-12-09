@@ -4,6 +4,7 @@ import numpy as np
 import pandas as pd
 import streamlit as st
 
+from src import cats
 from src import charts, evaluate, models, state
 
 st.title("Step 6: Evaluate")
@@ -90,7 +91,7 @@ cost_fa = c3.number_input("Cost of flagging a real job ($)", min_value=1, max_va
 
 oof = state.get_oof(model_name)
 if oof is None:
-    with st.spinner(f"Getting out-of-fold predictions for {model_name} on the training postings..."):
+    with cats.waiting(f"Getting out-of-fold predictions for {model_name} on the training postings...", "human_bean"):
         oof = evaluate.out_of_fold_probability(trained[model_name].model, prepared.X_train, prepared.y_train,
                                                groups=prepared.train_groups)
     state.set_oof(model_name, oof)
@@ -141,8 +142,11 @@ if total < min(base.values()):
     st.caption(f"On these {len(y_test):,} test postings the model saves ${saved:,.0f} compared with the "
                "better of the two lazy policies, using your cost settings.")
 
-st.info(f"Saved: **{model_name}** with cutoff **{cutoff:.2f}**. Steps 7 and 8 use this choice.",
-        icon=":material/check:")
+cheers_pic, saved_msg = st.columns([1, 6], vertical_alignment="center")
+with cheers_pic:
+    cats.show("cheers", 110)
+saved_msg.info(f"Saved: **{model_name}** with cutoff **{cutoff:.2f}**. Steps 7 and 8 use this choice.",
+               icon=":material/check:")
 
 # --- 4. Optional stress test -------------------------------------------------
 with st.expander("Optional: stress-test on newer postings"):
