@@ -42,8 +42,10 @@ VIBE_IMAGES = {"High risk": ASSETS / "vibe_high.png", "Medium risk": ASSETS / "v
 def _vibe_extras(tier: str) -> None:
     """Under the result card: the Gen Z mascot for this tier, and the 'not a verdict' reminder."""
     if genz and VIBE_IMAGES[tier].exists():
-        st.image(str(VIBE_IMAGES[tier]), width=220)
-    st.caption("Risk indicators, not a verdict. JobShield can be wrong; always verify the company yourself.")
+        cats.show_centered(VIBE_IMAGES[tier].stem, width=220)
+    st.markdown("<p style='text-align:center;color:rgba(49,51,63,0.6);font-size:0.875rem'>"
+                "Risk indicators, not a verdict. JobShield can be wrong; always verify the company yourself.</p>",
+                unsafe_allow_html=True)
 
 FIELD_KEYS = {f: f"chk_{f}" for f in check.POSTING_FIELDS}
 for f, k in FIELD_KEYS.items():
