@@ -1,5 +1,7 @@
 """Step 5: train several models and tune each one by cross-validation on the training set."""
 
+from pathlib import Path
+
 import pandas as pd
 import streamlit as st
 
@@ -43,6 +45,9 @@ if go:
         st.stop()
     results = dict(state.get_trained())
     with st.status("Training models...", expanded=True) as status:
+        training_image = Path(__file__).resolve().parent.parent / "assets" / "training.png"
+        if training_image.exists():
+            st.image(str(training_image), width=160)
         for name in chosen:
             n_settings = 1
             for values in models.SPECS[name].grids[mode].values():

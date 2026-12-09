@@ -32,14 +32,16 @@ mode = mode_col.radio("What are you checking?", ["Job posting", "Recruiter messa
 genz = vibe_col.toggle("Gen Z mode", value=True, help="Same result, more fun wording. Turn off for the "
                        "professional version for career advisors.")
 
-# Image shown under a high-risk result in Gen Z mode, if the file is in the repo.
-SCAMMED_IMAGE = Path(__file__).resolve().parent.parent / "assets" / "scammed.png"
+# The mascot under each result in Gen Z mode (shown only if the file is in the repo).
+ASSETS = Path(__file__).resolve().parent.parent / "assets"
+VIBE_IMAGES = {"High risk": ASSETS / "vibe_high.png", "Medium risk": ASSETS / "vibe_medium.png",
+               "Low risk": ASSETS / "vibe_low.png"}
 
 
 def _vibe_extras(tier: str) -> None:
-    """Under the result card: the Gen Z image for high risk, and the 'not a verdict' reminder."""
-    if genz and tier == "High risk" and SCAMMED_IMAGE.exists():
-        st.image(str(SCAMMED_IMAGE), width=220)
+    """Under the result card: the Gen Z mascot for this tier, and the 'not a verdict' reminder."""
+    if genz and VIBE_IMAGES[tier].exists():
+        st.image(str(VIBE_IMAGES[tier]), width=220)
     st.caption("Risk indicators, not a verdict. JobShield can be wrong; always verify the company yourself.")
 
 FIELD_KEYS = {f: f"chk_{f}" for f in check.POSTING_FIELDS}

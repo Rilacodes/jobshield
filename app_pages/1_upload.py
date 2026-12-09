@@ -1,12 +1,18 @@
 """Step 1: load job-posting data and preview it."""
 
+from pathlib import Path
+
 import streamlit as st
 
 from src import data, state
 
 st.title("Step 1: Upload data")
-st.markdown("##### Is this job real? JobShield scores job postings for scam risk and explains why, "
-            "so career advisors can screen postings without being machine learning experts.")
+MASCOT = Path(__file__).resolve().parent.parent / "assets" / "mascot.png"
+pitch_col, mascot_col = st.columns([5, 1], vertical_alignment="center")
+pitch_col.markdown("##### Is this job real? JobShield scores job postings for scam risk and explains why, "
+                   "so career advisors can screen postings without being machine learning experts.")
+if MASCOT.exists():
+    mascot_col.image(str(MASCOT), width=140)
 k1, k2, k3 = st.columns(3)
 k1.metric("Job-scam reports to the FTC, 2024", "105,000+", border=True)
 k2.metric("Reported losses, 2024", "$513M+", border=True)
