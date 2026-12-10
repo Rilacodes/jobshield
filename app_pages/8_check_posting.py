@@ -63,7 +63,7 @@ def _explain(kind: str, text: str, verdict, flags, similar) -> None:
             model_name = assistant.get_model(st.secrets)
             with cats.waiting("The AI assistant is cooking up an explanation...", "got_this"):
                 written = assistant.explain(facts, api_key, model_name)
-            _ai_bubble(written, model_name)
+            _ai_bubble(written, model_name, _ai_cat(verdict, flags))
             return
         except Exception as err:
             cats.blocked(f"The AI assistant couldn't respond ({type(err).__name__}). "
@@ -83,12 +83,21 @@ _BUBBLE_CSS = """<style>
 </style>"""
 
 
-def _ai_bubble(written: str, model_name: str) -> None:
+def _ai_cat(verdict, flags) -> str:
+    """Which cat delivers the AI's take: sad when it looks fake, happy when it looks fine.
+    Recruiter messages have no model score, so the number of warning signs decides."""
+    if verdict is not None:
+        return {"High risk": "floor", "Medium risk": "sweating"}.get(verdict.tier, "mascot")
+    n = len(flags or [])
+    return "floor" if n >= 2 else "sweating" if n == 1 else "mascot"
+
+
+def _ai_bubble(written: str, model_name: str, cat: str = "mascot") -> None:
     """The AI's explanation in its own section: the cat on top, what it says below."""
     st.markdown(_BUBBLE_CSS, unsafe_allow_html=True)
     st.subheader(":material/auto_awesome: The AI's take")
     with st.container(border=True):
-        cats.show_centered("mascot", width=170)
+        cats.show_centered(cat, width=170)
         st.markdown(f"<p style='text-align:center;opacity:0.6;font-size:0.875rem;margin:0'>"
                     f"Live from OpenAI {model_name}</p>", unsafe_allow_html=True)
         with st.container(key="ai_bubble"):
