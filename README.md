@@ -9,6 +9,21 @@ It's on free hosting, so if it's asleep, click the wake-up button and give it ab
 
 BSAN 750 final group project, Fall 2026.
 
+## Test it in 5 minutes
+
+You don't need to install anything. Open the link above and follow the sidebar from top to bottom.
+
+1. **Upload.** Click **Load the EMSCAD sample** (17,880 postings, already in the repo). For a faster run, choose **Upload my own CSV** and upload [`sample_data/jobshield_test_sample.csv`](sample_data/jobshield_test_sample.csv), a 2,000-posting sample with 100 scams.
+2. **Define problem.** Keep the target as `fraudulent` and the scam value as `1`.
+3. **Explore.** Look at how fake postings differ: missing logos, missing company profiles, scam phrases.
+4. **Prepare.** Keep the default settings (all three feature groups on, including **Words (TF-IDF)**) and click **Prepare data**.
+5. **Model & tune.** Choose **Quick** and **3** folds, then click **Train and tune**. On the full sample this takes a few minutes on the free server; the cats keep you company.
+6. **Evaluate.** Compare the models on the test postings, then look at the cutoff and the cost comparison. The default costs are $2,000 per missed scam and $100 per flagged real job; change them to see the cutoff move.
+7. **Interpret.** See which warning signs the model relies on, then click **Run the bootstrap** to check whether they are stable.
+8. **Check a posting.** Click **Try a suspicious sample**, then **Check this posting**. Read the trust score, the reasons and the FTC/BBB warning signs, then ask Mochico a follow-up question, such as *"What should I reply to them?"*. Click **Try a typical sample** to see a low-risk result.
+
+If the app is asleep, click the wake-up button and wait about 30 seconds. If a step looks empty after the app restarts, start again from step 1: the app keeps your work only while the page is open.
+
 ## Meet Mochico 🐱
 
 Mochico is JobShield's cat. Mochico keeps you company while things load, reacts to every result (yes, there's a ghost for the really fake ones), and is the AI assistant in step 8 who explains the result and answers your questions about it.
@@ -33,6 +48,22 @@ The name is derived from my cat **Mochi** and Hanah's dog **Coco**. Half cat, ha
 7. **Interpret.** Find out which warning signs the model actually relies on, and whether they hold up when the data is resampled.
 8. **Check a posting.** Paste a posting or a recruiter message and get the verdict, the receipts and a plain-English explanation from the AI assistant. Yes, in Gen Z wording, with a cat.
 
+## The machine learning workflow at a glance
+
+| Part of the workflow | What JobShield does |
+|---|---|
+| Problem | Binary classification: is a posting fraudulent (1) or real (0)? Only about 5% are fake, so the classes are imbalanced. |
+| Train/test split | 20% of postings are held out as a test set before anything is learned, stratified by the label. Copies of the same posting stay on the same side, so the model is never tested on a posting it has effectively seen. |
+| Features | Red flags (no logo, no company profile, scam phrases, pressure words), category dummies, and TF-IDF word features. The scaler and word list are fit on training postings only. |
+| Models | LASSO logistic regression, random forest, gradient boosting (XGBoost) and a neural network (multilayer perceptron). Because scams are rare, LASSO, random forest and XGBoost weight them more heavily during training; the network has no class weights, and step 6 handles the imbalance through the cutoff. |
+| Tuning | Grid search with k-fold cross-validation (3 or 5 folds) on the training postings, scored by AUC. |
+| Evaluation | AUC, PR AUC and log loss on the untouched test set, compared with the CV AUC to spot overfitting. |
+| Cutoff | Chosen to minimize expected cost (missed scams vs. false flags), using out-of-fold predictions on the training postings, so the test set stays untouched. |
+| Interpretation | Permutation importance (how much test AUC drops when a feature is scrambled), LASSO coefficients with direction, and bootstrap stability of the selected red flags. |
+| Use | Step 8 scores one posting, explains the result, and checks it against FTC and BBB warning signs. The AI assistant (OpenAI) explains the facts the model computed; it doesn't make the risk call itself. |
+
+Results are risk indicators, not verdicts.
+
 ## Run it yourself
 
 You'll need Python 3.10 or newer. The EMSCAD sample comes with the repo, so there's nothing extra to download.
@@ -41,6 +72,8 @@ You'll need Python 3.10 or newer. The EMSCAD sample comes with the repo, so ther
 pip install -r requirements.txt
 streamlit run app.py
 ```
+
+On a Mac, XGBoost also needs `brew install libomp`. Without it, the app still runs and simply hides the gradient boosting model.
 
 To run the tests:
 
@@ -86,6 +119,9 @@ tests/            automated checks
 6. After a merge, everyone runs `git pull origin main`.
 
 ## Data
+
+- `data/fake_job_postings.csv.gz`: the full EMSCAD sample (17,880 postings, 866 scams). Step 1 loads it with one click.
+- `sample_data/jobshield_test_sample.csv`: a smaller random sample of 2,000 postings (100 scams, 1,900 real) for quick tests through **Upload my own CSV**. Any CSV with the same columns and a `fraudulent` column works.
 
 EMSCAD: Vidros, Kolias, Kambourakis & Akoglu (2017), *Future Internet* 9(1), 6. More in `data/README.md`.
 
