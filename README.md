@@ -15,6 +15,13 @@ Mochico is JobShield's cat. Mochico keeps you company while things load, reacts 
 
 The name is derived from my cat **Mochi** and Hanah's dog **Coco**. Half cat, half dog, all scam-detecting.
 
+<table>
+  <tr>
+    <td align="center"><img src="assets/readme/mochi.jpg" alt="Mochi the cat, wearing a blue scarf" width="220"><br><b>Mochi</b> 🐱</td>
+    <td align="center"><img src="assets/readme/coco.jpg" alt="Coco the dog, with her toy lamb" width="220"><br><b>Coco</b> 🐶</td>
+  </tr>
+</table>
+
 ## What each step does
 
 1. **Upload.** Load the EMSCAD sample (17,880 real postings) or your own CSV, and get a quick look at what's inside.
