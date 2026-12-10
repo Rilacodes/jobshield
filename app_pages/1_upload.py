@@ -8,7 +8,7 @@ from src import cats
 from src import data, state, ui
 
 st.title("Step 1: Upload data")
-ui.tagline("No data, no detective work. Let's feed the cat. 🐟")
+ui.tagline("No data, no detective work. Let's feed Mochico. 🐟")
 MASCOT = Path(__file__).resolve().parent.parent / "assets" / "mascot.png"
 pitch_col, mascot_col = st.columns([5, 1], vertical_alignment="center")
 pitch_col.markdown("##### Is this job real? JobShield scores job postings for scam risk and explains why, "

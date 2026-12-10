@@ -70,7 +70,7 @@ def _explain(kind: str, text: str, verdict, flags, similar) -> None:
             model_name = assistant.get_model(st.secrets)
             written = st.session_state.get("chk_ai")
             if written is None:  # once per check, so chatting doesn't rewrite it
-                with cats.waiting("The AI assistant is cooking up an explanation...", "got_this"):
+                with cats.waiting("Mochico is cooking up an explanation...", "got_this"):
                     written = assistant.explain(facts, api_key, model_name)
                 st.session_state["chk_ai"] = written
             _ai_bubble(written, model_name, _ai_cat(verdict, flags), facts)
@@ -105,11 +105,11 @@ def _ai_cat(verdict, flags) -> str:
 def _ai_bubble(written: str, model_name: str, cat: str = "mascot", facts: str = "") -> None:
     """The AI's explanation in its own section: the cat on top, what it says below."""
     st.markdown(_BUBBLE_CSS, unsafe_allow_html=True)
-    st.subheader(":material/auto_awesome: The AI's take")
+    st.subheader(":material/auto_awesome: Mochico's take")
     with st.container(border=True):
         cats.show_centered(cat, width=170)
         st.markdown(f"<p style='text-align:center;opacity:0.6;font-size:0.875rem;margin:0'>"
-                    f"Live from OpenAI {model_name}</p>", unsafe_allow_html=True)
+                    f"Mochico runs on OpenAI {model_name}, live</p>", unsafe_allow_html=True)
         with st.container(key="ai_bubble"):
             st.markdown(written)
         st.caption("Written by an AI model from the facts above. It can make mistakes.")
@@ -117,8 +117,8 @@ def _ai_bubble(written: str, model_name: str, cat: str = "mascot", facts: str = 
 
 
 def _ai_chat(facts: str, written: str, model_name: str, cat: str) -> None:
-    """Follow-up questions about this posting, answered by the same cat."""
-    st.markdown("**:material/forum: Ask the cat about this posting**")
+    """Follow-up questions about this posting, answered by Mochico."""
+    st.markdown("**:material/forum: Ask Mochico about this posting**")
     history = st.session_state.setdefault("chk_chat", [])
     cat_avatar = str(cats.path(cat)) if cats.path(cat).exists() else ":material/smart_toy:"
     for m in history:
@@ -133,7 +133,7 @@ def _ai_chat(facts: str, written: str, model_name: str, cat: str) -> None:
             st.markdown(question)
         with st.chat_message("assistant", avatar=cat_avatar):
             try:
-                with st.spinner("The cat is thinking..."):
+                with st.spinner("Mochico is thinking..."):
                     answer = assistant.chat(facts, written, history + [{"role": "user", "content": question}],
                                             api_key, model_name)
             except Exception as err:

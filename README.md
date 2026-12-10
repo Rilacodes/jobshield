@@ -9,6 +9,12 @@ It's on free hosting, so if it's asleep, click the wake-up button and give it ab
 
 BSAN 750 final group project, Fall 2026.
 
+## Meet Mochico 🐱
+
+Mochico is JobShield's cat. Mochico keeps you company while things load, reacts to every result (yes, there's a ghost for the really fake ones), and is the AI assistant in step 8 who explains the result and answers your questions about it.
+
+The name is derived from my cat **Mochi** and Hanah's dog **Coco**. Half cat, half dog, all scam-detecting.
+
 ## What each step does
 
 1. **Upload.** Load the EMSCAD sample (17,880 real postings) or your own CSV, and get a quick look at what's inside.
@@ -59,7 +65,7 @@ src/interpret.py  which features matter
 src/check.py      scoring a single posting and spotting warning signs
 src/assistant.py  the AI explanation, with a fallback when there's no key
 src/ui.py         shared page pieces (and the Gen Z wording)
-src/cats.py       the cats. Every wait gets one.
+src/cats.py       Mochico and friends. Every wait gets a cat.
 tests/            automated checks
 ```
 
