@@ -81,7 +81,7 @@ if submitted:
 
 prepared = state.get_prepared()
 if prepared is None:
-    cats.blocked("Pick your settings, then hit **Prepare data**. The cat is waiting.", "idle")
+    cats.blocked("Pick your settings, then hit **Prepare data**. Mochico is waiting.", "idle")
     st.stop()
 
 # --- Results -----------------------------------------------------------------
