@@ -304,3 +304,38 @@ def test_genz_wording_covers_every_risk_tier():
     for table in (ui.GENZ_POSTING, ui.GENZ_MESSAGE):
         assert set(table) == set(ui.RISK_COLOURS)
         assert all(headline and tip for headline, tip in table.values())
+
+
+def test_step8_ai_chat_answers_and_keeps_the_result(monkeypatch):
+    from src import assistant as A
+
+    calls = {"explain": 0, "chat": []}
+
+    def fake_explain(facts, api_key, model=None, client=None):
+        calls["explain"] += 1
+        return "Fake AI explanation."
+
+    def fake_chat(facts, explanation, history, api_key, model=None, client=None):
+        calls["chat"].append(history[-1]["content"])
+        return "Fake AI answer."
+
+    monkeypatch.setattr(A, "explain", fake_explain)
+    monkeypatch.setattr(A, "chat", fake_chat)
+    at = _app_with_chosen()
+    at.secrets["OPENAI_API_KEY"] = "sk-test"
+    at.switch_page("app_pages/8_check_posting.py").run(timeout=60)
+    next(b for b in at.button if b.label == "Try a suspicious sample").click().run(timeout=60)
+    next(b for b in at.button if b.label == "Check this posting").click().run(timeout=120)
+    assert not at.exception
+    assert any("Fake AI explanation." in m.value for m in at.markdown)
+
+    at.chat_input[0].set_value("What should I reply?").run(timeout=120)
+    assert not at.exception
+    assert calls["chat"] == ["What should I reply?"]
+    assert any("Fake AI answer." in m.value for m in at.markdown)
+    assert any("/100" in m.value for m in at.markdown)        # the result card is still there
+    assert calls["explain"] == 1                               # the explanation isn't rewritten
+
+    at.run(timeout=60)                                         # the conversation stays on a rerun
+    assert any("What should I reply?" in m.value for m in at.markdown)
+    assert any("Fake AI answer." in m.value for m in at.markdown)
