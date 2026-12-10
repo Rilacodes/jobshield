@@ -248,7 +248,7 @@ def test_step7_explains_the_model():
     assert not at.exception
     headers = [h.value for h in at.header]
     assert headers[:3] == ["1. What the model relies on (its secret sauce)",
-                           "2. Red flags with a direction (LASSO lassos the important ones 🤠)",
+                           "2. Red flags with a direction (LASSO lassos the important ones)",
                            "3. How stable are these red flags? Trust issues, tested"]
     run = next(b for b in at.button if b.label == "Run the bootstrap")
     at.select_slider[0].set_value(10)

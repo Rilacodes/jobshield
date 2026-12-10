@@ -61,15 +61,41 @@ def _explain(kind: str, text: str, verdict, flags, similar) -> None:
     facts = assistant.build_facts(kind, text, verdict, flags, similar)
     if api_key:
         try:
+            model_name = assistant.get_model(st.secrets)
             with cats.waiting("The AI assistant is cooking up an explanation...", "got_this"):
-                written = assistant.explain(facts, api_key, assistant.get_model(st.secrets))
-            st.markdown(written)
-            st.caption("Written by an AI model from the facts above. It can make mistakes.")
+                written = assistant.explain(facts, api_key, model_name)
+            _ai_bubble(written, model_name)
             return
         except Exception as err:
             cats.blocked(f"The AI assistant couldn't respond ({type(err).__name__}). "
                          "Showing a plain explanation.", "sweating")
     st.markdown(assistant.offline_explanation(kind, verdict, flags))
+
+
+# A speech bubble with a tail pointing at the cat. Keyed containers get a
+# .st-key-<key> class, so the bubble keeps normal markdown (lists, bold) inside.
+_BUBBLE_CSS = """<style>
+.st-key-ai_bubble { background: rgba(42,120,214,0.10); border-radius: 16px; padding: 14px 20px;
+  position: relative; margin-left: 12px; }
+.st-key-ai_bubble::before { content: ""; position: absolute; left: -14px; top: 36px;
+  border-top: 12px solid transparent; border-bottom: 12px solid transparent;
+  border-right: 14px solid rgba(42,120,214,0.10); }
+</style>"""
+
+
+def _ai_bubble(written: str, model_name: str) -> None:
+    """The AI's explanation, said by the cat, in its own box."""
+    st.markdown(_BUBBLE_CSS, unsafe_allow_html=True)
+    with st.container(border=True):
+        st.markdown(f"**:material/auto_awesome: AI explanation** &nbsp;·&nbsp; "
+                    f":gray[live from OpenAI {model_name}]")
+        cat_col, talk_col = st.columns([1, 5])
+        with cat_col:
+            cats.show("mascot", 140)
+        with talk_col:
+            with st.container(key="ai_bubble"):
+                st.markdown(written)
+        st.caption("Written by an AI model from the facts above. It can make mistakes.")
 
 
 def _flag_table(flags: list[dict]) -> None:
