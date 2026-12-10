@@ -104,3 +104,37 @@ def explain(facts: str, api_key: str, model: str = DEFAULT_MODEL, client=None) -
         max_tokens=400,
     )
     return response.choices[0].message.content.strip()
+
+
+CHAT_PROMPT = """You are JobShield's assistant, answering follow-up questions about ONE job posting or \
+recruiter message that JobShield has already checked. The first message holds the facts JobShield found; \
+your earlier explanation follows it.
+
+Rules:
+- Answer the question asked, in plain language, in under 120 words. Short paragraphs or a short list.
+- Ground answers in the facts provided. For general job-search safety (how to verify a company, what to \
+reply, how to report), give practical, widely accepted advice.
+- Never say the posting IS a scam or that a company is fraudulent. Talk about risk indicators.
+- If someone may already have shared money, bank details or ID, tell them calmly to contact their bank, \
+watch their accounts, and report it at ReportFraud.ftc.gov (and IdentityTheft.gov for stolen identity).
+- If a question has nothing to do with this posting or job scams, say so in one friendly line and offer \
+to help with the posting instead.
+- Be calm and kind. Never make the person feel foolish."""
+
+MAX_TURNS = 10  # past messages sent along with each question, to keep requests small
+
+
+def chat(facts: str, explanation: str, history: list[dict], api_key: str, model: str = DEFAULT_MODEL,
+         client=None) -> str:
+    """Answer the latest question in `history` (a list of {"role", "content"}) about this posting.
+    Raises on API errors (the page shows a friendly message instead)."""
+    if client is None:
+        from openai import OpenAI
+
+        client = OpenAI(api_key=api_key)
+    messages = [{"role": "system", "content": CHAT_PROMPT},
+                {"role": "user", "content": facts},
+                {"role": "assistant", "content": explanation}]
+    messages += [{"role": m["role"], "content": m["content"]} for m in history[-MAX_TURNS:]]
+    response = client.chat.completions.create(model=model, messages=messages, temperature=0.3, max_tokens=300)
+    return response.choices[0].message.content.strip()

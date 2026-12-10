@@ -52,6 +52,13 @@ def _load_sample(name: str) -> None:
         st.session_state[FIELD_KEYS[f]] = v
 
 
+def _new_result(kind: str, **result) -> None:
+    """Remember a fresh check, and start a fresh AI explanation and chat for it."""
+    st.session_state["chk_last"] = {"kind": kind, **result}
+    st.session_state.pop("chk_ai", None)
+    st.session_state["chk_chat"] = []
+
+
 def _load_message() -> None:
     st.session_state["chk_message"] = check.SAMPLE_MESSAGE
 
@@ -61,9 +68,12 @@ def _explain(kind: str, text: str, verdict, flags, similar) -> None:
     if api_key:
         try:
             model_name = assistant.get_model(st.secrets)
-            with cats.waiting("The AI assistant is cooking up an explanation...", "got_this"):
-                written = assistant.explain(facts, api_key, model_name)
-            _ai_bubble(written, model_name, _ai_cat(verdict, flags))
+            written = st.session_state.get("chk_ai")
+            if written is None:  # once per check, so chatting doesn't rewrite it
+                with cats.waiting("The AI assistant is cooking up an explanation...", "got_this"):
+                    written = assistant.explain(facts, api_key, model_name)
+                st.session_state["chk_ai"] = written
+            _ai_bubble(written, model_name, _ai_cat(verdict, flags), facts)
             return
         except Exception as err:
             cats.blocked(f"The AI assistant couldn't respond ({type(err).__name__}). "
@@ -92,7 +102,7 @@ def _ai_cat(verdict, flags) -> str:
     return "ai_high" if n >= 2 else "ai_medium" if n == 1 else "ai_low"
 
 
-def _ai_bubble(written: str, model_name: str, cat: str = "mascot") -> None:
+def _ai_bubble(written: str, model_name: str, cat: str = "mascot", facts: str = "") -> None:
     """The AI's explanation in its own section: the cat on top, what it says below."""
     st.markdown(_BUBBLE_CSS, unsafe_allow_html=True)
     st.subheader(":material/auto_awesome: The AI's take")
@@ -103,6 +113,34 @@ def _ai_bubble(written: str, model_name: str, cat: str = "mascot") -> None:
         with st.container(key="ai_bubble"):
             st.markdown(written)
         st.caption("Written by an AI model from the facts above. It can make mistakes.")
+        _ai_chat(facts, written, model_name, cat)
+
+
+def _ai_chat(facts: str, written: str, model_name: str, cat: str) -> None:
+    """Follow-up questions about this posting, answered by the same cat."""
+    st.markdown("**:material/forum: Ask the cat about this posting**")
+    history = st.session_state.setdefault("chk_chat", [])
+    cat_avatar = str(cats.path(cat)) if cats.path(cat).exists() else ":material/smart_toy:"
+    for m in history:
+        with st.chat_message(m["role"], avatar=cat_avatar if m["role"] == "assistant" else ":material/person:"):
+            st.markdown(m["content"])
+    new_turn = st.container()  # the new question and answer appear here, above the input
+    question = st.chat_input("e.g. What should I reply to them?", key="chk_chat_input", max_chars=500)
+    if not question:
+        return
+    with new_turn:
+        with st.chat_message("user", avatar=":material/person:"):
+            st.markdown(question)
+        with st.chat_message("assistant", avatar=cat_avatar):
+            try:
+                with st.spinner("The cat is thinking..."):
+                    answer = assistant.chat(facts, written, history + [{"role": "user", "content": question}],
+                                            api_key, model_name)
+            except Exception as err:
+                st.markdown(f"Sorry, I couldn't answer that one ({type(err).__name__}). Try again in a moment.")
+                return
+            st.markdown(answer)
+    history += [{"role": "user", "content": question}, {"role": "assistant", "content": answer}]
 
 
 def _flag_table(flags: list[dict]) -> None:
@@ -161,7 +199,12 @@ if mode == "Job posting":
             verdict = check.check_posting(model, prepared, fields, chosen["cutoff"])
             flags = check.red_flags(text + " " + str(fields.get("salary_range") or ""))
             similar = check.similar_known(prepared, df, text)
+        _new_result("Job posting", text=text, verdict=verdict, flags=flags, similar=similar)
 
+    # Shown from the stored result, so it stays on screen while you chat with the cat.
+    last = st.session_state.get("chk_last")
+    if last and last["kind"] == "Job posting":
+        text, verdict, flags, similar = last["text"], last["verdict"], last["flags"], last["similar"]
         st.divider()
         facts = (f"Trust score · scam probability {verdict.probability:.0%}. High risk at "
                  f"{verdict.cutoff:.0%} or more (the step 6 cutoff), Medium from {verdict.cutoff / 2:.0%}.")
@@ -200,6 +243,13 @@ else:
         if not text.strip():
             st.error("Paste a message first.")
             st.stop()
+        with cats.waiting("Comparing it with known scams... 🔍", "human_bean"):
+            similar = check.similar_known(prepared, df, text)
+        _new_result("Recruiter message", text=text, verdict=None, flags=check.red_flags(text), similar=similar)
+
+    last = st.session_state.get("chk_last")
+    if last and last["kind"] == "Recruiter message":
+        text, flags, similar = last["text"], last["flags"], last["similar"]
         st.divider()
         st.info(
             "Messages get no model score: the model was trained on full job postings, and a short message "
@@ -207,7 +257,6 @@ else:
             "checks the warning signs instead.",
             icon=":material/info:",
         )
-        flags = check.red_flags(text)
         n, total = len(flags), len(check.RED_FLAG_RULES)
         tier = "High risk" if n >= 3 else "Medium risk" if n >= 1 else "Low risk"
         facts = "Warning signs from FTC and BBB guidance found in this message."
@@ -219,8 +268,6 @@ else:
         ui.result_card(big=str(n), out_of=f"/{total}", headline=headline, detail=detail,
                        colour=ui.RISK_COLOURS[tier], fill=n / total)
         _vibe_extras(tier)
-        with cats.waiting("Comparing it with known scams... 🔍", "human_bean"):
-            similar = check.similar_known(prepared, df, text)
         _similar(similar)
         _flag_table(flags)
         _explain("Recruiter message", text, None, flags, similar)

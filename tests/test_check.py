@@ -122,3 +122,27 @@ def test_api_key_lookup(monkeypatch):
     monkeypatch.setenv("OPENAI_API_KEY", "sk-from-env")
     assert A.get_api_key(None) == "sk-from-env"
     assert A.get_model({"OPENAI_MODEL": "other"}) == "other"
+
+
+def test_chat_sends_the_facts_the_explanation_and_the_question():
+    sent = {}
+
+    class Fake:
+        class chat:
+            class completions:
+                @staticmethod
+                def create(**kw):
+                    sent.update(kw)
+                    msg = type("M", (), {"content": " Reply politely, then verify. "})
+                    return type("R", (), {"choices": [type("C", (), {"message": msg})]})
+
+    history = [{"role": "user", "content": f"q{i}"} for i in range(30)]
+    out = A.chat("facts here", "earlier explanation", history, api_key="test", model="m", client=Fake)
+    assert out == "Reply politely, then verify."
+    roles = [m["role"] for m in sent["messages"][:3]]
+    assert roles == ["system", "user", "assistant"]
+    assert "Never say the posting IS a scam" in sent["messages"][0]["content"]
+    assert sent["messages"][1]["content"] == "facts here"
+    assert sent["messages"][2]["content"] == "earlier explanation"
+    assert sent["messages"][-1]["content"] == "q29"            # the latest question goes last
+    assert len(sent["messages"]) == 3 + A.MAX_TURNS            # old turns are trimmed
