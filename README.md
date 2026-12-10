@@ -75,3 +75,7 @@ tests/            automated checks
 ## Data
 
 EMSCAD: Vidros, Kolias, Kambourakis & Akoglu (2017), *Future Internet* 9(1), 6. More in `data/README.md`.
+
+## Cat art
+
+The cat illustrations are by [@awakekid](https://www.instagram.com/awakekid/). We use them for a class project only.

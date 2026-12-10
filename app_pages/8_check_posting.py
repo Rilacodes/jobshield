@@ -87,9 +87,9 @@ def _ai_cat(verdict, flags) -> str:
     """Which cat delivers the AI's take: sad when it looks fake, happy when it looks fine.
     Recruiter messages have no model score, so the number of warning signs decides."""
     if verdict is not None:
-        return {"High risk": "floor", "Medium risk": "sweating"}.get(verdict.tier, "mascot")
+        return {"High risk": "ai_high", "Medium risk": "ai_medium"}.get(verdict.tier, "ai_low")
     n = len(flags or [])
-    return "floor" if n >= 2 else "sweating" if n == 1 else "mascot"
+    return "ai_high" if n >= 2 else "ai_medium" if n == 1 else "ai_low"
 
 
 def _ai_bubble(written: str, model_name: str, cat: str = "mascot") -> None:
