@@ -195,7 +195,7 @@ else:
 with st.expander("What to do next, whatever the vibe"):
     st.markdown(
         "- Find the company's website yourself (not through links in the posting) and confirm the job there.\n"
-        "- Never pay for a job, training or equipment, and never deposit a check and send money back.\n"
+        "- Never pay for a job, training, equipment, or inventory and never deposit a check and send money back.\n"
         "- Don't share your SSN, bank details or ID until you have a verified offer.\n"
         "- Report job scams at **ReportFraud.ftc.gov** and to the job site where you saw the posting."
     )
