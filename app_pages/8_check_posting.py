@@ -57,7 +57,6 @@ def _load_message() -> None:
 
 
 def _explain(kind: str, text: str, verdict, flags, similar) -> None:
-    st.subheader("Explanation, in plain English")
     facts = assistant.build_facts(kind, text, verdict, flags, similar)
     if api_key:
         try:
@@ -69,32 +68,31 @@ def _explain(kind: str, text: str, verdict, flags, similar) -> None:
         except Exception as err:
             cats.blocked(f"The AI assistant couldn't respond ({type(err).__name__}). "
                          "Showing a plain explanation.", "sweating")
+    st.subheader("Explanation, in plain English")
     st.markdown(assistant.offline_explanation(kind, verdict, flags))
 
 
-# A speech bubble with a tail pointing at the cat. Keyed containers get a
+# A speech bubble under the cat, its tail pointing up at it. Keyed containers get a
 # .st-key-<key> class, so the bubble keeps normal markdown (lists, bold) inside.
 _BUBBLE_CSS = """<style>
 .st-key-ai_bubble { background: rgba(42,120,214,0.10); border-radius: 16px; padding: 14px 20px;
-  position: relative; margin-left: 12px; }
-.st-key-ai_bubble::before { content: ""; position: absolute; left: -14px; top: 36px;
-  border-top: 12px solid transparent; border-bottom: 12px solid transparent;
-  border-right: 14px solid rgba(42,120,214,0.10); }
+  position: relative; margin-top: 14px; }
+.st-key-ai_bubble::before { content: ""; position: absolute; top: -14px; left: calc(50% - 12px);
+  border-left: 12px solid transparent; border-right: 12px solid transparent;
+  border-bottom: 14px solid rgba(42,120,214,0.10); }
 </style>"""
 
 
 def _ai_bubble(written: str, model_name: str) -> None:
-    """The AI's explanation, said by the cat, in its own box."""
+    """The AI's explanation in its own section: the cat on top, what it says below."""
     st.markdown(_BUBBLE_CSS, unsafe_allow_html=True)
+    st.subheader(":material/auto_awesome: The AI's take")
     with st.container(border=True):
-        st.markdown(f"**:material/auto_awesome: AI explanation** &nbsp;·&nbsp; "
-                    f":gray[live from OpenAI {model_name}]")
-        cat_col, talk_col = st.columns([1, 5])
-        with cat_col:
-            cats.show("mascot", 140)
-        with talk_col:
-            with st.container(key="ai_bubble"):
-                st.markdown(written)
+        cats.show_centered("mascot", width=170)
+        st.markdown(f"<p style='text-align:center;opacity:0.6;font-size:0.875rem;margin:0'>"
+                    f"Live from OpenAI {model_name}</p>", unsafe_allow_html=True)
+        with st.container(key="ai_bubble"):
+            st.markdown(written)
         st.caption("Written by an AI model from the facts above. It can make mistakes.")
 
 
